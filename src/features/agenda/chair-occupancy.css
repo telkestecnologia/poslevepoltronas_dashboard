@@ -99,6 +99,8 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .cal-moves-count b.pickup { background: #fbd3cf; color: #8c1d18; }
 
 .cal-move em { display: block; margin-top: 2px; font-style: normal; font-weight: 800; }
+.occupancy-add { display: inline-flex; align-items: center; gap: 6px; height: 38px; white-space: nowrap; }
+
 /* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
 @media (max-width: 700px) {
   .cal { --gutter: 44px; }
