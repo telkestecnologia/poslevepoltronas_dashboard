@@ -126,7 +126,7 @@ export function OrderFlags({ order }: { order: Order }) {
 }
 
 /**
- * Trocar a poltrona antes da entrega (ex.: a cliente só quer a bege). Mostra só as poltronas da filial livres em todo o
+ * Trocar a poltrona antes da entrega (ex.: a cliente só quer a bege) ou corrigir a poltrona registrada errada. Mostra só as poltronas da filial livres em todo o
  * período reservado; os dias passam para a nova poltrona.
  */
 export function ChairSwap({ credentials, order, busy, perform }: {
