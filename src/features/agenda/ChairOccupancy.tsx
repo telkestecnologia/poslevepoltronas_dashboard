@@ -22,7 +22,7 @@ const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: '
 const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
 // Cores das barras: alugada em verde jade; vermelho para quem ainda falta pagar e roxo para a data
 // pendente (cirurgia remarcada, aguardando a cliente confirmar a nova data).
-const COLOR = { rented: '#3fc79a', due: '#ef5350', pending: '#8e24aa' }
+const COLOR = { rented: '#3fc79a', noMassage: '#5b9bd5', due: '#ef5350', pending: '#8e24aa' }
 
 /** Poltrona sem massagem: marcada no cadastro (modelo ou observação com "sem massagem"). */
 export function withoutMassage(chair: { model?: string | null; notes?: string | null }) {
@@ -332,7 +332,9 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
                   const label = !order ? `${number} ${segment.label}`
                     : segment.pending ? `${number} ${firstName(order.customerName)} • 📅 data a confirmar - ${districtOf(order)}`
                     : `${number} ${firstName(order.customerName)}${due > 0 ? ` • 💲 falta receber ${currency(due)} •` : ' -'} ${rentalDays(order)} dias - ${districtOf(order)}`
-                  const color = !order ? undefined : segment.pending ? COLOR.pending : due > 0 ? COLOR.due : COLOR.rented
+                  // A cor escolhida no pedido vale para a barra; sem escolha, segue a situação (e se a poltrona tem massagem).
+                  const color = !order ? undefined : segment.pending ? COLOR.pending : due > 0 ? COLOR.due
+                    : order.calendarColor || (withoutMassage(row.chair) ? COLOR.noMassage : COLOR.rented)
                   const className = `cal-bar${segment.blocked ? ' blocked' : ''}${segment.pending ? ' pending' : due > 0 ? ' due' : ''}`
                   const orderId = segment.orderId
                   return orderId
@@ -374,7 +376,8 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       </div>}
     {/* Legenda das cores. */}
     <ul className="cal-legend" aria-label="Legenda das cores">
-      <li><i style={{ background: COLOR.rented }} />Alugada</li>
+      <li><i style={{ background: COLOR.rented }} />Alugada com massagem</li>
+      <li><i style={{ background: COLOR.noMassage }} />Alugada sem massagem</li>
       <li><i style={{ background: COLOR.due }} />Falta pagar</li>
       <li><i style={{ background: COLOR.pending }} />Data a confirmar</li>
       <li><i className="blocked" />Bloqueio ou manutenção</li>

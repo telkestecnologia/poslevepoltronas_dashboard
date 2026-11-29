@@ -95,6 +95,8 @@ export type ManualOrderInput = {
   reason: ManualReason
   /** Contrato e pagamento por link: o pedido nasce "Aguardando contrato" (só para a poltrona que ainda vai ser entregue). */
   awaitContract?: boolean
+  /** Cor da barra na Ocupação (#rrggbb). */
+  calendarColor?: string
 }
 
 /** Contrato por link do pedido manual (mesmo texto do site). status: NONE, READY (enviado), DECLINED ou ACCEPTED. */
@@ -136,6 +138,8 @@ export type Order = {
   manualReason?: ManualReason | null
   /** Remarcação: poltrona bloqueada no período provável enquanto a cliente não tem a nova data. */
   rescheduleHold?: RescheduleHold | null
+  /** Cor da barra na Ocupação das poltronas escolhida pela equipe (#rrggbb); null = cor da situação. */
+  calendarColor?: string | null
 }
 /** previousStart/previousEnd: período pago antes da remarcação. */
 export type RescheduleHold = {
@@ -702,6 +706,9 @@ export const api = {
   /** Troca a poltrona antes da entrega (os dias reservados vão para a nova poltrona). */
   changeOrderChair: (credentials: string, id: string, chairId: string, note: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/chair`, { method: 'PATCH', body: JSON.stringify({ chairId, note }) }),
+  /** Cor da barra do pedido na Ocupação; vazia volta à cor da situação. */
+  changeCalendarColor: (credentials: string, id: string, color: string) =>
+    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/calendar-color`, { method: 'PATCH', body: JSON.stringify({ color }) }),
   createManualOrder: (credentials: string, data: ManualOrderInput) =>
     request<Order>(credentials, '/orders/manual', { method: 'POST', body: JSON.stringify(data) }),
   cancelManualOrder: (credentials: string, id: string, reason: string) =>

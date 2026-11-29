@@ -12,6 +12,8 @@ export type ManualDraft = {
   partial?: string; method?: string; paidOn?: string; note?: string; conversationId?: string; savedAt?: number
   /** Detalhes da venda (forma de pagamento, desconto, plano, indicação, nota fiscal) e o valor do desconto digitado. */
   sale?: SaleDetails; saleDiscount?: string
+  /** Cor da barra na Ocupação das poltronas. */
+  color?: string
   /** Ficha da cliente: CPF, e-mail, quem recebe e o local. */
   customer?: CustomerDetails
   /** Pedido já salvo (o cadastro passou de Valores): continua no contrato e no pagamento dele. */

@@ -17,6 +17,7 @@ import { toJpeg } from './OrderEvidencePanel'
 import { EMPTY_SALE, SaleDetailsFields, usePlanNames } from './SaleDetailsCard'
 import { CustomerIdFields, DeliveryPlaceFields, EMPTY_CUSTOMER, customerRows, saleRows } from './CustomerDetails'
 import { clearDraft, readDraft, writeDraft, type ManualDraft } from '../../utils/manualDraft'
+import { CalendarColorPicker } from '../agenda/CalendarColorPicker'
 import './manual-wizard.css'
 
 /** Locação atual ou futura de uma poltrona (pedido ativo). late: passou da devolução e ainda está com a cliente. */
@@ -119,6 +120,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   const [deliveryPhotos, setDeliveryPhotos] = useState<File[]>([])
   const [pickupPhotos, setPickupPhotos] = useState<File[]>([])
   const [note, setNote] = useState(draft.note ?? '')
+  const [color, setColor] = useState(draft.color ?? '')
   const [sale, setSale] = useState<SaleDetails>(draft.sale ?? EMPTY_SALE)
   const [saleDiscount, setSaleDiscount] = useState(draft.saleDiscount ?? '')
   const [customer, setCustomer] = useState<CustomerDetails>(draft.customer ?? EMPTY_CUSTOMER)
@@ -130,10 +132,10 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   // Tudo o que é digitado fica no rascunho: dá para sair da tela e continuar depois.
   useEffect(() => {
     writeDraft({ step, reason, name, phone, branchId, cityCode, street, number, complement, district, cep, delivered, start, end,
-      deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, conversationId: draft.conversationId, sale, saleDiscount, customer,
+      deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, conversationId: draft.conversationId, sale, saleDiscount, customer, color,
       createdId: orderId || undefined })
   }, [customer, sale, saleDiscount, step, reason, name, phone, branchId, cityCode, street, number, complement, district, cep, delivered, start, end,
-    deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, draft.conversationId, orderId])
+    deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, draft.conversationId, orderId, color])
 
   // Voltou a um cadastro que já tinha salvado o pedido: busca a situação atual (contrato e pagamento).
   useEffect(() => {
@@ -263,6 +265,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         internalNote: note.trim() || undefined, reason: reason as ManualReason,
         initialPayment: paidCents > 0 ? { amountCents: paidCents, method, paidOn } : undefined,
         awaitContract: !delivered,
+        calendarColor: color || undefined,
       })
       setOrderId(created.id)
       setOrder(created)
@@ -409,6 +412,10 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
             {chair && periodsOf(chair.id).length > 0 && <small className="mw-chair-periods">Poltrona {chair.code}: {periodText(periodsOf(chair.id))}.</small>}
             {available?.error && <small className="mw-warn">{available.error}</small>}</label>
         </div>
+        {/* Cor da barra na Ocupação das poltronas (Automática segue a situação do pedido). */}
+        <div className="cc-field"><span>Cor na Ocupação das poltronas</span>
+          <CalendarColorPicker value={color} onChange={setColor} />
+          <small>Automática: verde jade (com massagem), azul (sem massagem), vermelho (falta pagar), roxo (data a confirmar).</small></div>
       </Panel>}
 
       {step === 'values' && <Panel icon={Wallet} title="Valores"

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CalendarColorPicker } from '../agenda/CalendarColorPicker'
 import { timeLabel } from '../../utils/time'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -549,6 +550,13 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
         {/* Cirurgia remarcada: remarcar a locação paga antes da entrega, com as poltronas livres no novo período. */}
         {order.status !== 'AWAITING_NEW_DATE' && isRealOrder(order) && !contractOnly && canReschedule(order)
           && <RescheduleCard credentials={credentials} order={order} busy={busy} perform={perform} />}
+
+        {/* Cor da barra deste pedido na Ocupação das poltronas. */}
+        {!contractOnly && isRealOrder(order) && order.status !== 'CANCELLED' && <section className="panel od-card cc-card">
+          <h2>Cor na Ocupação das poltronas</h2>
+          <CalendarColorPicker value={order.calendarColor ?? ''} disabled={busy}
+            onChange={color => void perform(() => api.changeCalendarColor(credentials, order.id, color), 'Cor da Ocupação atualizada.')} />
+        </section>}
 
         {/* Observação interna logo acima de "Encontrou algum problema?" (no celular aqui; no computador, na coluna da direita). */}
         {!contractOnly && order.source !== 'MANUAL' && <div className="od-issues-main"><OrderNoteCard credentials={credentials} order={order} busy={busy} perform={perform} /></div>}
