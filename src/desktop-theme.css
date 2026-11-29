@@ -414,3 +414,7 @@
   .login-art .login-art-top, .login-art .login-art-copy, .login-art .login-art-bottom { position: relative; z-index: 2; }
   .login-art .login-art-copy { max-width: 56%; }
 }
+
+/* Texto só para leitor de tela: preso no canto de cima à esquerda. Na posição natural ele ficava fora da tela, à direita
+   das tabelas, e alargava a página no celular (a janela do Novo pedido saía maior que a tela). */
+.sr-only { top: 0 !important; left: 0 !important; }

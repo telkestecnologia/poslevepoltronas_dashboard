@@ -116,7 +116,12 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
   .cal-row { column-gap: 2px; }
   .cal-gutter { font-size: 9px; letter-spacing: -0.02em; text-overflow: clip; }
   .cal-day b { width: 32px; height: 32px; font-size: 17px; }
-  .cal-bar { height: 26px; padding: 0 5px; font-size: 11px; line-height: 26px; border-radius: 5px; }
+  /* No celular a barra quebra em duas linhas para o "falta receber" aparecer inteiro. */
+  .cal-bar { height: auto; min-height: 26px; padding: 4px 5px; font-size: 11px; line-height: 1.25; border-radius: 5px; white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .occupancy-controls { width: 100%; }
+  .occupancy-controls .occupancy-branch-pill { flex: 1 1 100%; }
+  .occupancy-add { flex: 1 1 auto; justify-content: center; }
   .cal-row > .cal-free { height: 26px; }
   .cal-move { padding: 4px 3px; font-size: 9px; }
   .cal-move small { font-size: 8px; }
