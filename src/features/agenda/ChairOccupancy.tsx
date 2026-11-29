@@ -20,11 +20,14 @@ const LOOKBACK_DAYS = 120
 const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
-// Cores das barras: cada poltrona tem a sua (como as cores dos eventos da agenda do celular), na ordem das poltronas.
-const COLORS = ['#a48fd3', '#8e24aa', '#33b679', '#ef6c00', '#4285f4', '#e4c441', '#c0ca33', '#ad1457', '#7cb342',
-  '#795548', '#7986cb', '#a79b8e', '#e67c73', '#d50000', '#009688', '#3f51b5', '#f4511e', '#0b8043']
-// Fundo claro (amarelo, lima): texto escuro para dar leitura.
-const LIGHT = new Set(['#e4c441', '#c0ca33'])
+// Cores das barras (pedido da Renata): todas numa cor só; outra para quem ainda falta pagar e outra para a data
+// pendente (cirurgia remarcada, aguardando a cliente confirmar a nova data).
+const COLOR = { rented: '#039be5', due: '#f4511e', pending: '#8e24aa' }
+
+/** Poltrona sem massagem: marcada no cadastro (modelo ou observação com "sem massagem"). */
+export function withoutMassage(chair: { model?: string | null; notes?: string | null }) {
+  return /sem\s+massag/i.test(`${chair.model ?? ''} ${chair.notes ?? ''}`)
+}
 
 /**
  * Bairro da entrega, tirado do endereço ("Rua X, 101, Novo Maranguape II, Maranguape/CE" → "Novo Maranguape II"). Sem
@@ -56,10 +59,10 @@ function timeOf(value: string | null) {
   return value.length >= 11 ? `${value.slice(0, 5)}–${value.slice(6, 11)}` : value.slice(0, 5)
 }
 
-type Busy = { start: string; end: string; label: string; orderId?: string; order?: Order; blocked?: boolean }
+type Busy = { start: string; end: string; label: string; orderId?: string; order?: Order; blocked?: boolean; pending?: boolean }
 /** Trecho da linha: dias seguidos no mesmo estado (livre, o mesmo aluguel, o mesmo bloqueio ou manutenção). */
 /** period: o período inteiro do aluguel ou do bloqueio, mesmo quando passa do mês na tela (ex.: 25/11 a 15/12). */
-type Segment = { from: number; length: number; free: boolean; label: string; orderId?: string; period?: string; order?: Order; blocked?: boolean }
+type Segment = { from: number; length: number; free: boolean; label: string; orderId?: string; period?: string; order?: Order; blocked?: boolean; pending?: boolean }
 /** agendaBranchId: filial escolhida no topo da Agenda. admin: o administrador também escolhe a filial no próprio gráfico. */
 type Props = { credentials: string; branches: Branch[]; agendaBranchId: string; admin: boolean; today: string; onOpenOrder: (id: string) => void }
 
@@ -71,7 +74,7 @@ export function busyByChair(orders: Order[], blocks: ManualBlock[], today: strin
     // Aguardando a nova data: a poltrona fica ocupada pelo bloqueio da remarcação, não pelo período pago antes.
     if (order.status === 'AWAITING_NEW_DATE') {
       const hold = order.rescheduleHold
-      if (hold) add(hold.chairId, { start: hold.start, end: hold.end, label: `Bloqueada p/ remarcação • ${order.customerName}`, orderId: order.id, blocked: true })
+      if (hold) add(hold.chairId, { start: hold.start, end: hold.end, label: `Data a confirmar • ${order.customerName}`, orderId: order.id, order, pending: true })
       continue
     }
     if (!order.chairId) continue
@@ -95,7 +98,7 @@ function segmentsOf(days: string[], busy: Busy[], maintenance: boolean): Segment
     if (previous && found === last) { previous.length += 1; return }
     last = found
     segments.push(maintenance ? { from: index, length: 1, free: false, label: 'Em manutenção', blocked: true }
-      : found ? { from: index, length: 1, free: false, label: found.label, orderId: found.orderId, order: found.order, blocked: found.blocked,
+      : found ? { from: index, length: 1, free: false, label: found.label, orderId: found.orderId, order: found.order, blocked: found.blocked, pending: found.pending,
         period: found.start === found.end ? dayLabel(found.start) : `${dayLabel(found.start)} a ${dayLabel(found.end)}` }
       : { from: index, length: 1, free: true, label: 'Livre' })
   })
@@ -200,8 +203,6 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   }, [current, branches, branchId, today])
 
   const rows = groups.flatMap(group => group.rows)
-  // Cada poltrona com a sua cor, sempre a mesma enquanto a ordem das poltronas não muda.
-  const colorOfChair = new Map(rows.map((row, index) => [row.chair.id, COLORS[index % COLORS.length]]))
   const numberOf = (code: string) => String(Number(code.match(/(\d+)\D*$/)?.[1] ?? 0) || code)
   const freeOn = shownDays.map((_, index) => rows.filter(row => row.segments.some(segment => segment.free
     && segment.from <= index && index < segment.from + segment.length)).length)
@@ -316,20 +317,23 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
               const code = row.name.replace('Poltrona ', '')
               const number = numberOf(code)
               return <div key={row.chair.id} className="cal-row">
-                <span className="cal-gutter" title={row.name}>{code}</span>
+                <span className={`cal-gutter${withoutMassage(row.chair) ? ' no-massage' : ''}`}
+                  title={`${row.name}${withoutMassage(row.chair) ? ' • sem massagem' : ''}`}>{code}
+                  {withoutMassage(row.chair) && <small>s/ massagem</small>}</span>
                 {row.segments.map(segment => {
                   const range = segment.period ?? `${dayLabel(shownDays[segment.from])}${segment.length > 1 ? ` a ${dayLabel(shownDays[segment.from + segment.length - 1])}` : ''}`
                   const owed = segment.order ? balanceCents(segment.order) : 0
-                  const text = `${row.name} • ${range}: ${segment.label}${segment.order ? ` • ${districtOf(segment.order)}` : ''}${owed > 0 ? ` • falta receber ${currency(owed)}` : ''}`
+                  const text = `${row.name}${withoutMassage(row.chair) ? ' (sem massagem)' : ''} • ${range}: ${segment.label}${segment.order ? ` • ${districtOf(segment.order)}` : ''}${owed > 0 ? ` • falta receber ${currency(owed)}` : ''}`
                   const style = { gridColumn: `${segment.from + 2} / span ${segment.length}` }
                   if (segment.free) return <span key={segment.from} className="cal-free" style={style} title={text} aria-label={text} role="img" />
                   const order = segment.order
-                  // Número da poltrona, cliente, plano (dias) e bairro da entrega; 💲 quando ainda falta receber.
+                  // Número da poltrona, cliente, plano (dias) e bairro da entrega; falta receber e data a confirmar escritos.
                   const due = order ? balanceCents(order) : 0
-                  const label = order ? `${number} ${firstName(order.customerName)}${due > 0 ? ` • 💲 falta receber ${currency(due)} •` : ' -'} ${rentalDays(order)} dias - ${districtOf(order)}`
-                    : `${number} ${segment.label}`
-                  const color = order ? colorOfChair.get(row.chair.id) : undefined
-                  const className = `cal-bar${segment.blocked ? ' blocked' : ''}${color && LIGHT.has(color) ? ' light' : ''}${due > 0 ? ' due' : ''}`
+                  const label = !order ? `${number} ${segment.label}`
+                    : segment.pending ? `${number} ${firstName(order.customerName)} • 📅 data a confirmar - ${districtOf(order)}`
+                    : `${number} ${firstName(order.customerName)}${due > 0 ? ` • 💲 falta receber ${currency(due)} •` : ' -'} ${rentalDays(order)} dias - ${districtOf(order)}`
+                  const color = !order ? undefined : segment.pending ? COLOR.pending : due > 0 ? COLOR.due : COLOR.rented
+                  const className = `cal-bar${segment.blocked ? ' blocked' : ''}${segment.pending ? ' pending' : due > 0 ? ' due' : ''}`
                   const orderId = segment.orderId
                   return orderId
                     ? <button type="button" key={segment.from} className={className} style={{ ...style, background: color }}
@@ -368,9 +372,17 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
           })}
         </div>
       </div>}
-    <p className="occupancy-note">Cada cor é uma poltrona, na ordem dos números: clique na barra para abrir o pedido. Espaço em branco é poltrona
-      livre (passe o mouse para ver até quando); cinza listrado é bloqueio ou manutenção. 💲 mostra quanto ainda falta receber da cliente.
-      Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
+    {/* Legenda das cores. */}
+    <ul className="cal-legend" aria-label="Legenda das cores">
+      <li><i style={{ background: COLOR.rented }} />Alugada</li>
+      <li><i style={{ background: COLOR.due }} />Falta pagar</li>
+      <li><i style={{ background: COLOR.pending }} />Data a confirmar</li>
+      <li><i className="blocked" />Bloqueio ou manutenção</li>
+      <li><i className="free" />Livre</li>
+    </ul>
+    <p className="occupancy-note">Clique na barra para abrir o pedido. Espaço em branco é poltrona livre (passe o mouse para ver até quando).
+      "s/ massagem" embaixo do número mostra a poltrona sem massagem (marque no cadastro da poltrona). Data a confirmar é o pedido
+      "Aguardando nova data" (cirurgia remarcada): use Remarcar no pedido. Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
     {adding && <div className="modal-backdrop mo-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setAdding(false) }}>
       <section className="mo-dialog" role="dialog" aria-modal="true" aria-labelledby="occupancy-new-order-title">
         <header className="mo-dialog-head">

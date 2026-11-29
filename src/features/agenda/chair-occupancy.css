@@ -91,7 +91,14 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .cal-move:hover { filter: brightness(1.06); }
 
 /* Falta receber: contorno pontilhado na barra (além do 💲 no texto). */
-.cal-bar.due { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); outline: 2px dashed #b3261e; outline-offset: 1px; }
+/* Sem massagem: aviso pequeno embaixo do número da poltrona. */
+.cal-gutter.no-massage small { display: block; color: #b3261e; font-size: 9px; font-weight: 800; line-height: 1.1; white-space: normal; }
+/* Legenda das cores. */
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; color: #3c4043; font-size: 12px; font-weight: 600; }
+.cal-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend i { width: 14px; height: 14px; border-radius: 4px; }
+.cal-legend i.blocked { background: repeating-linear-gradient(45deg, #dadce0 0 4px, #f1f3f4 4px 8px); }
+.cal-legend i.free { background: #fff; box-shadow: inset 0 0 0 1px #dadce0; }
 /* Quantas entregas (amarelo) e retiradas (vermelho) no dia. */
 .cal-moves-count { display: flex; gap: 4px; }
 .cal-moves-count b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 12px; }

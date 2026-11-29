@@ -35,6 +35,14 @@ export function ChairModal({
   const [code, setCode] = useState(chair?.code ?? '')
   const [model, setModel] = useState(chair?.model ?? '')
   const [notes, setNotes] = useState(chair?.notes ?? '')
+  // Sem massagem: fica escrito no modelo ("(sem massagem)"), que aparece no Novo pedido, na remarcação e na Ocupação.
+  const noMassage = /sem\s+massag/i.test(`${model} ${notes}`)
+  function toggleMassage(without: boolean) {
+    const clean = (value: string) => value.replace(/\s*\(?sem\s+massag\w*\)?/gi, '').trim()
+    const base = clean(model)
+    setModel(without ? `${base}${base ? ' ' : ''}(sem massagem)` : base)
+    if (!without) setNotes(clean)
+  }
   const [status, setStatus] = useState<ChairStatus>(chair?.status ?? 'ACTIVE')
   // Alugada hoje: a poltrona está com cliente (em uso, aguardando retirada ou entregue hoje), pelos pedidos.
   const [rented, setRented] = useState(false)
@@ -148,6 +156,10 @@ export function ChairModal({
               </label>
             )}
             </div>
+            <label className="chair-massage" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <input type="checkbox" checked={noMassage} onChange={event => toggleMassage(event.target.checked)} />
+              <span>Poltrona <strong>sem massagem</strong></span>
+            </label>
             <label>
               <span>Observações <span className="optional">(opcional)</span></span>
               <textarea
