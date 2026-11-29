@@ -185,3 +185,19 @@
 .agenda-open-button small { color: #6b7280; font-size: 12.5px; }
 .agenda-open-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--teal-dark); color: #fff; }
 @media (min-width: 1101px) { .agenda-open-button { display: none; } }
+
+/* Coluna do dia estreita (computador com a agenda ao lado, entre ~1100 e ~1500px): o cartão empilha em vez de cortar. */
+.agenda-day-panel { container-type: inline-size; }
+.agenda-city-heading { flex-wrap: wrap; gap: 6px 10px; }
+@container (max-width: 560px) {
+  .dashboard-shell .agenda-item { flex-direction: column; }
+  .dashboard-shell .agenda-item-time { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; width: auto;
+    padding: 10px 16px; gap: 12px; }
+  .dashboard-shell .agenda-item-time strong { font-size: 22px; }
+  .dashboard-shell .agenda-item-time strong.is-word { font-size: 16px; }
+  .dashboard-shell .agenda-kind-icon { width: 34px; height: 34px; }
+  .dashboard-shell .agenda-item-body { padding: 14px 16px; }
+  .dashboard-shell .agenda-item p { padding-left: 0; overflow-wrap: anywhere; }
+  .agenda-item-person strong { font-size: 18px; overflow-wrap: anywhere; }
+  .dashboard-shell .agenda-item-top, .dashboard-shell .agenda-item-footer { flex-wrap: wrap; gap: 8px; }
+}
