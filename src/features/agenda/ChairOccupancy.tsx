@@ -20,9 +20,9 @@ const LOOKBACK_DAYS = 120
 const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
-// Cores das barras (pedido da Renata): todas numa cor só; outra para quem ainda falta pagar e outra para a data
+// Cores das barras: alugada em verde jade; vermelho para quem ainda falta pagar e roxo para a data
 // pendente (cirurgia remarcada, aguardando a cliente confirmar a nova data).
-const COLOR = { rented: '#039be5', due: '#f4511e', pending: '#8e24aa' }
+const COLOR = { rented: '#00a86b', due: '#d93025', pending: '#8e24aa' }
 
 /** Poltrona sem massagem: marcada no cadastro (modelo ou observação com "sem massagem"). */
 export function withoutMassage(chair: { model?: string | null; notes?: string | null }) {
@@ -140,7 +140,7 @@ function dayLabel(iso: string) {
 /**
  * Ocupação das poltronas no estilo da agenda do celular: a semana com os dias no topo (hoje num círculo azul), uma linha
  * por poltrona com uma barra colorida para cada aluguel ("3 Juliana - 30 dias - Fortaleza"), bloqueio ou manutenção, e
- * embaixo as entregas (amarelo) e retiradas (vermelho) de cada dia. O espaço vazio na linha é a poltrona livre.
+ * embaixo as entregas (verde) e retiradas (laranja) de cada dia. O espaço vazio na linha é a poltrona livre.
  */
 export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, today, onOpenOrder }: Props) {
   // Filial do gráfico: segue o filtro do topo da Agenda até o administrador escolher outra aqui (trocar o do topo volta a
@@ -348,7 +348,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
             {freeOn.map((count, index) => <span key={shownDays[index]} className={index === todayIndex ? 'today' : undefined}>{count}</span>)}
           </div>
         </div>
-        {/* Entregas (amarelo) e retiradas (vermelho) de cada dia, pelo horário combinado. */}
+        {/* Entregas (verde, como Entregas hoje) e retiradas (laranja) de cada dia, pelo horário combinado. */}
         <div className="cal-row cal-moves">
           <span className="cal-gutter">Entregas e retiradas</span>
           {moves.map((items, index) => {
@@ -378,6 +378,8 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       <li><i style={{ background: COLOR.due }} />Falta pagar</li>
       <li><i style={{ background: COLOR.pending }} />Data a confirmar</li>
       <li><i className="blocked" />Bloqueio ou manutenção</li>
+      <li><i style={{ background: "#12727d" }} />Entrega</li>
+      <li><i style={{ background: "#f57c00" }} />Retirada</li>
       <li><i className="free" />Livre</li>
     </ul>
     <p className="occupancy-note">Clique na barra para abrir o pedido. Espaço em branco é poltrona livre (passe o mouse para ver até quando).

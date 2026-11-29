@@ -86,8 +86,8 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .cal-move { display: grid; min-width: 0; padding: 5px 7px; border: 0; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700;
   line-height: 1.2; text-align: left; cursor: pointer; overflow-wrap: anywhere; hyphens: auto; }
 .cal-move small { font-size: 11px; font-weight: 500; opacity: 0.85; }
-.cal-move.delivery { background: #f6bf26; color: #3c2f00; }
-.cal-move.pickup { background: #d50000; color: #fff; }
+.cal-move.delivery { background: #12727d; color: #fff; }
+.cal-move.pickup { background: #f57c00; color: #fff; }
 .cal-move:hover { filter: brightness(1.06); }
 
 /* Falta receber: contorno pontilhado na barra (além do 💲 no texto). */
@@ -102,8 +102,8 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 /* Quantas entregas (amarelo) e retiradas (vermelho) no dia. */
 .cal-moves-count { display: flex; gap: 4px; }
 .cal-moves-count b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 12px; }
-.cal-moves-count b.delivery { background: #fde9a6; color: #5c4400; }
-.cal-moves-count b.pickup { background: #fbd3cf; color: #8c1d18; }
+.cal-moves-count b.delivery { background: #d3ecee; color: #0b4a51; }
+.cal-moves-count b.pickup { background: #fde3c8; color: #8a4500; }
 
 .cal-move em { display: block; margin-top: 2px; font-style: normal; font-weight: 800; }
 .occupancy-add { display: inline-flex; align-items: center; gap: 6px; height: 38px; white-space: nowrap; }
