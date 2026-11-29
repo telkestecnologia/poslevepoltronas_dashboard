@@ -5,7 +5,6 @@ import { onlyOfficialBranches } from '../../utils/branches'
 import './attention.css'
 import { OverviewCharts } from './OverviewCharts'
 import { LeadSourcesPanel } from '../leads/LeadSourcesPanel'
-import { ChairOccupancyOverview } from '../agenda/ChairOccupancy'
 
 type Props = {
   /** Para os gráficos do computador (buscam o financeiro dos últimos meses). */
@@ -13,9 +12,6 @@ type Props = {
   rentals: RentalOverview
   revenue: RevenueOverview
   onRefresh: () => void
-  /** Abre o pedido clicado na agenda das poltronas. */
-  onOpenOrder?: (id: string) => void
-  admin?: boolean
   /** "Precisa da sua atenção", logo abaixo dos números. */
   children?: ReactNode
 }
@@ -23,7 +19,7 @@ type Props = {
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 /** Visão geral enxuta, igual à do app: dois números do dia e o que precisa de atenção. O detalhe fica em Financeiro e Poltronas. */
-export function OverviewPage({ credentials, rentals, revenue, onRefresh, onOpenOrder, admin = true, children }: Props) {
+export function OverviewPage({ credentials, rentals, revenue, onRefresh, children }: Props) {
   const branches = onlyOfficialBranches(rentals.rentedChairsByBranch, branch => branch.branchName)
   const rented = branches.reduce((sum, branch) => sum + branch.rentedChairs, 0)
   const total = branches.reduce((sum, branch) => sum + branch.totalChairs, 0)
@@ -48,9 +44,6 @@ export function OverviewPage({ credentials, rentals, revenue, onRefresh, onOpenO
           <span>Recebido este mês</span><strong>{money.format((current?.totalPaidCents ?? 0) / 100)}</strong><small>até agora</small>
         </div>
       </div>
-
-      {/* Agenda das poltronas da semana: quantas estão livres e alugadas, e quem ainda falta pagar (💲). */}
-      {credentials && onOpenOrder && <ChairOccupancyOverview credentials={credentials} admin={admin} onOpenOrder={onOpenOrder} />}
 
       {/* No computador, "De onde vêm os clientes" fica ao lado de "Como os clientes pagam"; no celular, embaixo. */}
       {credentials && <OverviewCharts credentials={credentials} rentals={rentals}
