@@ -148,6 +148,9 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   const branch = options.find(item => item.id === branchId)
   const cities = useMemo(() => [...(branch?.municipalities ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), [branch])
   const city = cities.find(item => item.code === cityCode)
+  // Cidade digitada (com sugestões das cidades da filial); vale quando o nome bate com uma delas.
+  const [cityText, setCityText] = useState('')
+  const cityShown = cityText || city?.name || ''
   const chairKey = branchId && start && end && end >= start ? `${branchId}|${start}|${end}` : ''
 
   useEffect(() => {
@@ -206,7 +209,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         : digits.length !== 10 && digits.length !== 11 ? 'Informe o WhatsApp com DDD.'
           : customer.cpf && customer.cpf.length !== 11 ? 'O CPF precisa ter 11 números.'
             : customer.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()) ? 'Confira o e-mail.' : ''
-      case 'address': return !branchId ? 'Escolha a filial.' : !cityCode ? 'Escolha a cidade.'
+      case 'address': return !branchId ? 'Escolha a filial.' : !cityCode ? 'Digite a cidade (uma das atendidas pela filial).'
         : !street.trim() || !district.trim() ? 'Informe a rua e o bairro.'
           : customer.recipientPhone && (customer.recipientPhone.length < 10) ? 'Confira o celular de quem vai receber (com DDD).' : ''
       case 'period': return delivered === null ? 'Diga se a poltrona já foi entregue.'
@@ -237,6 +240,14 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   function advanceFrom(from: Step, fresh: Order) {
     setOrder(fresh)
     window.setTimeout(() => setStep(current => current === from ? STEPS[STEPS.findIndex(item => item.key === from) + 1].key : current), 2500)
+  }
+
+  function typeCity(text: string) {
+    setCityText(text)
+    const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*[/-]\s*[a-z]{2}$/i, '').trim().toLowerCase()
+    const found = cities.find(item => plain(item.name) === plain(text))
+    if (found) chooseCity(found.code)
+    else setCityCode('')
   }
 
   function chooseCity(code: string) {
@@ -357,12 +368,13 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       {step === 'address' && <Panel icon={MapPin} title="Onde a poltrona vai ser entregue?"
         why="O entregador usa este endereço no dia. A filial define quais poltronas podem ir para a cliente.">
         <div className="mw-grid">
-          <label>Filial<select value={branchId} onChange={event => { setBranchId(event.target.value); setCityCode('') }}>
+          <label>Filial<select value={branchId} onChange={event => { setBranchId(event.target.value); setCityCode(''); setCityText('') }}>
             <option value="">Escolha a filial</option>
             {options.map(item => <option key={item.id} value={item.id}>{branchLabel(item.name)}</option>)}</select></label>
-          <label>Cidade<select value={cityCode} disabled={!branch} onChange={event => chooseCity(event.target.value)}>
-            <option value="">{branch ? 'Escolha a cidade' : 'Escolha a filial antes'}</option>
-            {cities.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+          <label>Cidade<input value={cityShown} disabled={!branch} list="mw-city-options" autoComplete="off"
+            onChange={event => typeCity(event.target.value)} placeholder={branch ? 'Digite a cidade' : 'Escolha a filial antes'} />
+            <datalist id="mw-city-options">{cities.map(item => <option key={item.code} value={item.name} />)}</datalist>
+            {cityShown && !cityCode && <small className="mw-warn">Cidade fora da filial escolhida. Confira o nome ou troque a filial.</small>}</label>
           <label className="mw-wide">Rua<input value={street} onChange={event => setStreet(event.target.value)} maxLength={160} placeholder="Rua, avenida..." /></label>
           <label>Número <em>(opcional)</em><input value={number} onChange={event => setNumber(event.target.value)} maxLength={20} placeholder="Sem número: deixe vazio" /></label>
           <label>Bairro<input value={district} onChange={event => setDistrict(event.target.value)} maxLength={100} /></label>
