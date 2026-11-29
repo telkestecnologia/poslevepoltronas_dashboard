@@ -10,7 +10,7 @@ type Perform = (operation: () => Promise<Order>, message: string, after?: () => 
 type Mode = 'hold' | 'confirm'
 
 const daysBetween = (start: string, end: string) =>
-  Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86_400_000) + 1
+  Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86_400_000) // o dia da entrega não conta
 
 /** Pedidos que ainda podem ser remarcados: pagos, antes da entrega, ou já aguardando a nova data. */
 export const canReschedule = (order: Order) => ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'AWAITING_NEW_DATE'].includes(order.status)

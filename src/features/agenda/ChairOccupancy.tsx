@@ -46,7 +46,7 @@ function districtOf(order: Order) {
 
 /** Dias do aluguel (do primeiro ao último dia, contando os dois). */
 function rentalDays(order: Order) {
-  return Math.round((Date.parse(`${order.end}T12:00:00Z`) - Date.parse(`${order.start}T12:00:00Z`)) / 86_400_000) + 1
+  return Math.round((Date.parse(`${order.end}T12:00:00Z`) - Date.parse(`${order.start}T12:00:00Z`)) / 86_400_000) // o dia da entrega não conta
 }
 
 function firstName(name: string) {
