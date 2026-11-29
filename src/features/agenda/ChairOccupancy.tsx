@@ -66,11 +66,19 @@ type Segment = { from: number; length: number; free: boolean; label: string; ord
 /** agendaBranchId: filial escolhida no topo da Agenda. admin: o administrador também escolhe a filial no próprio gráfico. */
 type Props = { credentials: string; branches: Branch[]; agendaBranchId: string; admin: boolean; today: string; onOpenOrder: (id: string) => void }
 
+/** Dia (Fortaleza) em que o pedido foi concluído, pelo histórico. */
+function completedOn(order: Order) {
+  const at = order.history?.findLast(event => event.action === 'STATUS_COMPLETED')?.at
+  return at ? new Date(at).toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' }) : null
+}
+
 /** Dias em que cada poltrona está ocupada: do estoque bloqueado (ou do aluguel) até a retirada, e os bloqueios manuais. */
 export function busyByChair(orders: Order[], blocks: ManualBlock[], today: string) {
   const busy = new Map<string, Busy[]>()
   const add = (chairId: string, item: Busy) => busy.set(chairId, [...busy.get(chairId) ?? [], item])
-  for (const order of orders) {
+  // Pedidos em andamento primeiro: no dia em que um concluído e outro ainda se cruzam, a barra mostra o que está com a poltrona.
+  const ordered = [...orders.filter(order => order.status !== 'COMPLETED'), ...orders.filter(order => order.status === 'COMPLETED')]
+  for (const order of ordered) {
     // Aguardando a nova data: a poltrona fica ocupada pelo bloqueio da remarcação, não pelo período pago antes.
     if (order.status === 'AWAITING_NEW_DATE') {
       const hold = order.rescheduleHold
@@ -82,6 +90,8 @@ export function busyByChair(orders: Order[], blocks: ManualBlock[], today: strin
     let end = order.pickupDate && order.pickupDate > planned ? order.pickupDate : planned
     // Retirada atrasada: a poltrona continua com a cliente até hoje.
     if (WITH_CLIENT.includes(order.status) && end < today) end = today
+    // Devolvida antes do fim do aluguel: a poltrona fica livre a partir do dia em que o pedido foi concluído.
+    if (order.status === 'COMPLETED' && end > today) end = completedOn(order) ?? end
     add(order.chairId, { start: order.stockStart ?? order.start, end, label: `Alugada • ${order.customerName}`, orderId: order.id, order })
   }
   for (const block of blocks) add(block.chairId, { start: block.start, end: block.end, label: `Bloqueada • ${block.reason}`, blocked: true })
@@ -215,9 +225,11 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
     return shownDays.map(day => current.orders.filter(order => shown.has(order.chairId) && order.status !== 'AWAITING_NEW_DATE')
       .flatMap(order => [
         ...((order.deliveryDate ?? order.start) === day ? [{ kind: 'delivery' as const, order, time: order.deliveryTime }] : []),
-        ...((order.pickupDate ?? order.end) === day ? [{ kind: 'pickup' as const, order, time: order.pickupTime }] : []),
+        // Já devolvida (concluída antes do dia marcado): a retirada não aparece mais nos próximos dias.
+        ...((order.pickupDate ?? order.end) === day && !(order.status === 'COMPLETED' && day > today)
+          ? [{ kind: 'pickup' as const, order, time: order.pickupTime }] : []),
       ]).sort((a, b) => a.kind.localeCompare(b.kind) || (a.time ?? '99').localeCompare(b.time ?? '99')))
-  }, [current, groups, shownDays])
+  }, [current, groups, shownDays, today])
 
   const firstMonth = monthOnly.format(new Date(`${shownDays[0]}T12:00:00Z`))
   const lastMonth = monthOnly.format(new Date(`${shownDays[6]}T12:00:00Z`))
