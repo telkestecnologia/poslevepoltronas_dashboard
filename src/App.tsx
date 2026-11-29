@@ -107,6 +107,8 @@ function App() {
             rentals={overviewPage.rentals}
             revenue={overviewPage.revenue}
             onRefresh={overviewPage.onRefresh}
+            admin={!partner}
+            onOpenOrder={id => navigate('orders', { id, fromList: true })}
           >
             {/* A lista de avisos saiu da tela; o painel segue escondido só para as notificações do computador. */}
             <div hidden><AttentionPanel credentials={session.credentials}

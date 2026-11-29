@@ -90,6 +90,14 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .cal-move.pickup { background: #d50000; color: #fff; }
 .cal-move:hover { filter: brightness(1.06); }
 
+/* Falta receber: contorno pontilhado na barra (além do 💲 no texto). */
+.cal-bar.due { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); outline: 2px dashed #b3261e; outline-offset: 1px; }
+/* Quantas entregas (amarelo) e retiradas (vermelho) no dia. */
+.cal-moves-count { display: flex; gap: 4px; }
+.cal-moves-count b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 12px; }
+.cal-moves-count b.delivery { background: #fde9a6; color: #5c4400; }
+.cal-moves-count b.pickup { background: #fbd3cf; color: #8c1d18; }
+
 /* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
 @media (max-width: 700px) {
   .cal { --gutter: 44px; }

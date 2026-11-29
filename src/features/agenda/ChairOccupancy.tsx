@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Building2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, REAL_SOURCES, type Branch, type Chair, type ManualBlock, type Order, type OrderStatus } from '../../api'
-import { fetchAllOrders, usePolling } from '../../data/orders'
-import { branchLabel, chairName } from '../../utils/branches'
+import { balanceCents, currency, fetchAllOrders, usePolling } from '../../data/orders'
+import { branchLabel, chairName, onlyOfficialBranches } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
 import './chair-occupancy.css'
 
@@ -16,16 +16,25 @@ const LOOKBACK_DAYS = 120
 const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
-// Cores das barras, uma por aluguel (como as cores dos eventos da agenda do celular).
+// Cores das barras: cada poltrona tem a sua (como as cores dos eventos da agenda do celular), na ordem das poltronas.
 const COLORS = ['#a48fd3', '#8e24aa', '#33b679', '#ef6c00', '#4285f4', '#e4c441', '#c0ca33', '#ad1457', '#7cb342',
   '#795548', '#7986cb', '#a79b8e', '#e67c73', '#d50000', '#009688', '#3f51b5', '#f4511e', '#0b8043']
 // Fundo claro (amarelo, lima): texto escuro para dar leitura.
 const LIGHT = new Set(['#e4c441', '#c0ca33'])
 
-function colorOf(id: string) {
-  let hash = 0
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return COLORS[hash % COLORS.length]
+/**
+ * Bairro da entrega, tirado do endereço ("Rua X, 101, Novo Maranguape II, Maranguape/CE" → "Novo Maranguape II"). Sem
+ * bairro reconhecível, a cidade.
+ */
+function districtOf(order: Order) {
+  const city = order.municipalityName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const parts = (order.address ?? '').split(/\s*[,–-]\s*/).map(part => part.trim()).filter(Boolean)
+  const candidates = parts.slice(1).filter(part => {
+    const plain = part.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    return !/^\d/.test(part) && !/^(s\/?n|sn|cep|apto?|ap\b|casa|bloco|bl\b|lote|qd|quadra)/.test(plain)
+      && !plain.startsWith(city) && !/\/[a-z]{2}$/.test(plain) && plain !== 'ce'
+  })
+  return candidates.at(-1) ?? order.municipalityName
 }
 
 /** Dias do aluguel (do primeiro ao último dia, contando os dois). */
@@ -185,6 +194,9 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   }, [current, branches, branchId, today])
 
   const rows = groups.flatMap(group => group.rows)
+  // Cada poltrona com a sua cor, sempre a mesma enquanto a ordem das poltronas não muda.
+  const colorOfChair = new Map(rows.map((row, index) => [row.chair.id, COLORS[index % COLORS.length]]))
+  const numberOf = (code: string) => String(Number(code.match(/(\d+)\D*$/)?.[1] ?? 0) || code)
   const freeOn = shownDays.map((_, index) => rows.filter(row => row.segments.some(segment => segment.free
     && segment.from <= index && index < segment.from + segment.length)).length)
   const todayIndex = shownDays.indexOf(today)
@@ -197,7 +209,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       .flatMap(order => [
         ...((order.deliveryDate ?? order.start) === day ? [{ kind: 'delivery' as const, order, time: order.deliveryTime }] : []),
         ...((order.pickupDate ?? order.end) === day ? [{ kind: 'pickup' as const, order, time: order.pickupTime }] : []),
-      ]).sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99')))
+      ]).sort((a, b) => a.kind.localeCompare(b.kind) || (a.time ?? '99').localeCompare(b.time ?? '99')))
   }, [current, groups, shownDays])
 
   const firstMonth = monthOnly.format(new Date(`${shownDays[0]}T12:00:00Z`))
@@ -240,19 +252,22 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
             {branchId === 'ALL' && <div className="cal-branch">{branchLabel(group.branch.name)}</div>}
             {group.rows.map(row => {
               const code = row.name.replace('Poltrona ', '')
-              const number = String(Number(code.match(/(\d+)$/)?.[1] ?? 0) || code)
+              const number = numberOf(code)
               return <div key={row.chair.id} className="cal-row">
                 <span className="cal-gutter" title={row.name}>{code}</span>
                 {row.segments.map(segment => {
                   const range = segment.period ?? `${dayLabel(shownDays[segment.from])}${segment.length > 1 ? ` a ${dayLabel(shownDays[segment.from + segment.length - 1])}` : ''}`
-                  const text = `${row.name} • ${range}: ${segment.label}`
+                  const owed = segment.order ? balanceCents(segment.order) : 0
+                  const text = `${row.name} • ${range}: ${segment.label}${segment.order ? ` • ${districtOf(segment.order)}` : ''}${owed > 0 ? ` • falta receber ${currency(owed)}` : ''}`
                   const style = { gridColumn: `${segment.from + 2} / span ${segment.length}` }
                   if (segment.free) return <span key={segment.from} className="cal-free" style={style} title={text} aria-label={text} role="img" />
                   const order = segment.order
-                  const label = order ? `${number} ${firstName(order.customerName)} - ${rentalDays(order)} dias - ${order.municipalityName}`
+                  // Número da poltrona, cliente, plano (dias) e bairro da entrega; 💲 quando ainda falta receber.
+                  const due = order ? balanceCents(order) : 0
+                  const label = order ? `${due > 0 ? '💲 ' : ''}${number} ${firstName(order.customerName)} - ${rentalDays(order)} dias - ${districtOf(order)}`
                     : `${number} ${segment.label}`
-                  const color = order ? colorOf(order.id) : undefined
-                  const className = `cal-bar${segment.blocked ? ' blocked' : ''}${color && LIGHT.has(color) ? ' light' : ''}`
+                  const color = order ? colorOfChair.get(row.chair.id) : undefined
+                  const className = `cal-bar${segment.blocked ? ' blocked' : ''}${color && LIGHT.has(color) ? ' light' : ''}${due > 0 ? ' due' : ''}`
                   const orderId = segment.orderId
                   return orderId
                     ? <button type="button" key={segment.from} className={className} style={{ ...style, background: color }}
@@ -270,16 +285,41 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
         {/* Entregas (amarelo) e retiradas (vermelho) de cada dia, pelo horário combinado. */}
         <div className="cal-row cal-moves">
           <span className="cal-gutter">Entregas e retiradas</span>
-          {moves.map((items, index) => <div key={shownDays[index]} className="cal-moves-day">
-            {items.map(item => <button type="button" key={`${item.kind}-${item.order.id}`} className={`cal-move ${item.kind}`}
-              title={`${item.kind === 'delivery' ? 'Entrega' : 'Retirada'} • ${item.order.customerName}${item.time ? ` • ${timeOf(item.time)}` : ''}`}
-              onClick={() => onOpenOrder(item.order.id)}>
-              {item.time && <small>{timeOf(item.time)}</small>}
-              {item.kind === 'delivery' ? 'Entrega' : 'Retirada'} {firstName(item.order.customerName)}</button>)}
-          </div>)}
+          {moves.map((items, index) => {
+            const deliveries = items.filter(item => item.kind === 'delivery').length
+            const pickups = items.length - deliveries
+            return <div key={shownDays[index]} className="cal-moves-day">
+              {/* Quantas entregas e retiradas no dia, antes da lista. */}
+              {items.length > 0 && <span className="cal-moves-count">
+                {deliveries > 0 && <b className="delivery" title={`${deliveries} entrega${deliveries > 1 ? 's' : ''}`}>{deliveries}</b>}
+                {pickups > 0 && <b className="pickup" title={`${pickups} retirada${pickups > 1 ? 's' : ''}`}>{pickups}</b>}</span>}
+              {items.map(item => {
+                const owed = balanceCents(item.order)
+                return <button type="button" key={`${item.kind}-${item.order.id}`} className={`cal-move ${item.kind}`}
+                  title={`${item.kind === 'delivery' ? 'Entrega' : 'Retirada'} • ${chairName(item.order.chairCode, item.order.branchName)} • ${item.order.customerName} • ${districtOf(item.order)}${item.time ? ` • ${timeOf(item.time)}` : ''}${owed > 0 ? ` • falta receber ${currency(owed)}` : ''}`}
+                  onClick={() => onOpenOrder(item.order.id)}>
+                  {item.time && <small>{timeOf(item.time)}</small>}
+                  {item.kind === 'delivery' ? 'Entrega' : 'Retirada'} {numberOf(item.order.chairCode)} {firstName(item.order.customerName)}{owed > 0 ? ' 💲' : ''}</button>
+              })}
+            </div>
+          })}
         </div>
       </div>}
-    <p className="occupancy-note">Cada cor é um aluguel: clique na barra para abrir o pedido. Espaço vazio é poltrona livre (passe o mouse para ver
-      até quando); cinza listrado é bloqueio ou manutenção. Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
+    <p className="occupancy-note">Cada cor é uma poltrona, na ordem dos números: clique na barra para abrir o pedido. Espaço em branco é poltrona
+      livre (passe o mouse para ver até quando); cinza listrado é bloqueio ou manutenção. 💲 = ainda falta receber da cliente.
+      Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
   </section>
+}
+
+/** Agenda das poltronas na Visão geral: busca as filiais e o dia de hoje (Fortaleza) e mostra a mesma semana da Agenda. */
+export function ChairOccupancyOverview({ credentials, admin, onOpenOrder }: { credentials: string; admin: boolean; onOpenOrder: (id: string) => void }) {
+  const [branches, setBranches] = useState<Branch[] | null>(null)
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' })
+  useEffect(() => {
+    let active = true
+    api.branches(credentials).then(list => { if (active) setBranches(onlyOfficialBranches(list, item => item.name)) }).catch(() => { if (active) setBranches([]) })
+    return () => { active = false }
+  }, [credentials])
+  if (!branches) return null
+  return <ChairOccupancy credentials={credentials} branches={branches} agendaBranchId="ALL" admin={admin} today={today} onOpenOrder={onOpenOrder} />
 }
