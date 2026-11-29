@@ -9,6 +9,7 @@ import type { Page } from '../../types'
 import { timeLabel } from '../../utils/time'
 import { helpDetail, helpTitle, needsHelp } from '../../utils/conversations'
 import { desktopNotificationsOn, desktopNotificationsWanted } from '../profile/NotificationToggle'
+import { playNotificationSound } from '../../utils/notificationSound'
 import './attention.css'
 
 /** Para onde o aviso leva: o pedido ou a conversa daquele aviso, ou a tela com o filtro certo. */
@@ -195,9 +196,11 @@ export function AttentionPanel({ credentials, onOpen }: { credentials: string; o
       alerts.forEach(alert => notified.add(alert.key))
       return
     }
-    for (const alert of alerts.filter(item => item.level === 'urgent' && !notified.has(item.key))) {
+    const fresh = alerts.filter(item => item.level === 'urgent' && !notified.has(item.key))
+    if (fresh.length > 0) playNotificationSound()
+    for (const alert of fresh) {
       notified.add(alert.key)
-      const notification = new Notification(`🚨 URGENTE • ${alert.title}`, { body: alert.detail, icon: '/logo-pos-leve-icon.webp', tag: alert.key, requireInteraction: true })
+      const notification = new Notification(`🚨 URGENTE • ${alert.title}`, { body: alert.detail, icon: '/logo-pos-leve-icon.webp', tag: alert.key, requireInteraction: true, silent: false })
       notification.onclick = () => { window.focus(); onOpenRef.current(alert.target) }
     }
   }, [alerts, notifyOn])

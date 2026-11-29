@@ -3,6 +3,7 @@ import { BadgeDollarSign, X } from 'lucide-react'
 import { api, type FinancialEntry } from '../../api'
 import { branchLabel } from '../../utils/branches'
 import { desktopNotificationsWanted } from '../profile/NotificationToggle'
+import { playNotificationSound } from '../../utils/notificationSound'
 import './new-payments.css'
 
 const POLL_MS = 30_000
@@ -38,10 +39,11 @@ export function NewPayments({ credentials, visible, onOpenFinance }: { credentia
         fresh.forEach(entry => known.add(entry.id))
         setLatest(current => [...fresh, ...current].slice(0, 5))
         if (desktopNotificationsWanted() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          playNotificationSound()
           for (const entry of fresh) {
             new Notification(`💰 Novo recebimento ${money.format(entry.amountCents / 100)}`, {
               body: [entry.payerName, entry.paymentMethod === 'CARTAO' ? 'Cartão' : 'Pix', branchLabel(entry.branchName)].filter(Boolean).join(' • '),
-              icon: '/logo-pos-leve-icon.webp', tag: `payment-${entry.id}` })
+              icon: '/logo-pos-leve-icon.webp', tag: `payment-${entry.id}`, silent: false })
           }
         }
       } catch {

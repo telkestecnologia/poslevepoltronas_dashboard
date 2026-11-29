@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
+import { playNotificationSound } from '../../utils/notificationSound'
 import '../overview/attention.css'
 
 const notifyKey = 'posleve.desktop-notifications'
@@ -52,7 +53,8 @@ export function NotificationToggle() {
     const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
     if (permission !== 'granted') return setMessage(blockedText)
     setMessage('')
-    new Notification('Pós Leve • Notificações ativadas', { body: 'Você vai receber aqui os avisos urgentes do painel.', icon: '/logo-pos-leve-icon.webp' })
+    playNotificationSound()
+    new Notification('Pós Leve • Notificações ativadas', { body: 'Você vai receber aqui os avisos urgentes do painel.', icon: '/logo-pos-leve-icon.webp', silent: false })
   }
 
   return <button type="button" className={`glass-card notify-toggle${on ? ' on' : ''}`} role="switch" aria-checked={on} onClick={() => void toggle()}>
