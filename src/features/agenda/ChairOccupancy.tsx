@@ -22,7 +22,7 @@ const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: '
 const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
 // Cores das barras: alugada em verde jade; vermelho para quem ainda falta pagar e roxo para a data
 // pendente (cirurgia remarcada, aguardando a cliente confirmar a nova data).
-const COLOR = { rented: '#00a86b', due: '#d93025', pending: '#8e24aa' }
+const COLOR = { rented: '#3fc79a', due: '#ef5350', pending: '#8e24aa' }
 
 /** Poltrona sem massagem: marcada no cadastro (modelo ou observação com "sem massagem"). */
 export function withoutMassage(chair: { model?: string | null; notes?: string | null }) {
