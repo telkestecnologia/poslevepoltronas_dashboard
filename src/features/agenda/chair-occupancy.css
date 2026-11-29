@@ -101,6 +101,15 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .cal-move em { display: block; margin-top: 2px; font-style: normal; font-weight: 800; }
 .occupancy-add { display: inline-flex; align-items: center; gap: 6px; height: 38px; white-space: nowrap; }
 
+/* Deslizar para o lado: a semana acompanha o dedo e a nova entra deslizando. */
+.cal { touch-action: pan-y; user-select: none; transition: transform 0.15s ease-out, opacity 0.15s; cursor: grab; }
+.cal:active { cursor: grabbing; }
+.cal.slide-next { animation: cal-in-next 0.28s ease-out; }
+.cal.slide-prev { animation: cal-in-prev 0.28s ease-out; }
+@keyframes cal-in-next { from { opacity: 0.2; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+@keyframes cal-in-prev { from { opacity: 0.2; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cal.slide-next, .cal.slide-prev { animation: none; } }
+
 /* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
 @media (max-width: 700px) {
   .cal { --gutter: 44px; }

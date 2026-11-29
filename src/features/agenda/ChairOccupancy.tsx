@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Building2, ChevronLeft, ChevronRight, ClipboardPlus, X } from 'lucide-react'
 import { api, REAL_SOURCES, type Branch, type Chair, type ManualBlock, type Order, type OrderStatus } from '../../api'
@@ -223,6 +224,59 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
     : `${firstMonth} – ${monthFormatter.format(new Date(`${shownDays[6]}T12:00:00Z`))}`
   const thisWeek = mondayOf(today)
 
+  // Deslizar para o lado troca de semana: para a esquerda, os próximos dias; para a direita, os anteriores. Funciona
+  // com o dedo, arrastando com o mouse e com dois dedos no touchpad. Depois de arrastar, o clique não abre o pedido.
+  const drag = useRef<{ x: number; y: number; id: number } | null>(null)
+  const dragged = useRef(false)
+  const wheel = useRef({ sum: 0, at: 0 })
+  // Direção da última troca: a semana nova entra deslizando desse lado quando chega.
+  const slide = useRef<'next' | 'prev' | null>(null)
+  function goWeek(step: 1 | -1) {
+    slide.current = step > 0 ? 'next' : 'prev'
+    setMonday(value => shiftDay(value, 7 * step))
+  }
+  const swipe = {
+    onPointerDown: (event: React.PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId }
+      dragged.current = false
+    },
+    onPointerMove: (event: React.PointerEvent) => {
+      const start = drag.current
+      if (!start || start.id !== event.pointerId) return
+      const dx = event.clientX - start.x
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
+        dragged.current = true
+        ;(event.currentTarget as HTMLElement).style.transform = `translateX(${Math.max(-120, Math.min(120, dx * 0.6))}px)`
+      }
+    },
+    onPointerUp: (event: React.PointerEvent) => {
+      const start = drag.current
+      drag.current = null
+      ;(event.currentTarget as HTMLElement).style.transform = ''
+      if (!start) return
+      const dx = event.clientX - start.x
+      if (dragged.current && Math.abs(dx) > 60) goWeek(dx < 0 ? 1 : -1)
+    },
+    onPointerCancel: (event: React.PointerEvent) => {
+      drag.current = null
+      ;(event.currentTarget as HTMLElement).style.transform = ''
+    },
+    onClickCapture: (event: React.MouseEvent) => {
+      if (dragged.current) { event.stopPropagation(); event.preventDefault(); dragged.current = false }
+    },
+    onWheel: (event: React.WheelEvent) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+      const now = Date.now()
+      if (now - wheel.current.at < 600) return
+      wheel.current.sum += event.deltaX
+      if (Math.abs(wheel.current.sum) > 80) {
+        goWeek(wheel.current.sum > 0 ? 1 : -1)
+        wheel.current = { sum: 0, at: now }
+      }
+    },
+  }
+
   return <section className="panel occupancy" aria-label="Poltronas livres e ocupadas por dia">
     <div className="occupancy-heading">
       <div><span className="eyebrow">OCUPAÇÃO DAS POLTRONAS</span>
@@ -237,9 +291,9 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       {/* Novo pedido: o mesmo cadastro do Cadastro Manual, numa janela no meio da tela. */}
       <button type="button" className="button primary occupancy-add" onClick={() => setAdding(true)}><ClipboardPlus size={16} /> Novo pedido</button>
       <div className="occupancy-month" role="group" aria-label="Semana do gráfico">
-        <button type="button" aria-label="Semana anterior" onClick={() => setMonday(value => shiftDay(value, -7))}><ChevronLeft size={18} /></button>
+        <button type="button" aria-label="Semana anterior" onClick={() => goWeek(-1)}><ChevronLeft size={18} /></button>
         <strong>{weekTitle}</strong>
-        <button type="button" aria-label="Próxima semana" onClick={() => setMonday(value => shiftDay(value, 7))}><ChevronRight size={18} /></button>
+        <button type="button" aria-label="Próxima semana" onClick={() => goWeek(1)}><ChevronRight size={18} /></button>
         {monday !== thisWeek && <button type="button" className="occupancy-today" onClick={() => setMonday(thisWeek)}>Hoje</button>}
       </div>
       </div>
@@ -247,7 +301,8 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
     {error && <div className="form-error" role="alert">{error}</div>}
     {!current ? (error ? null : <p className="occupancy-empty">Carregando poltronas...</p>)
       : rows.length === 0 ? <p className="occupancy-empty">Nenhuma poltrona nesta filial.</p>
-      : <div className={`cal${stale ? ' is-stale' : ''}`} aria-busy={stale}>
+      : <div className={`cal${stale ? ' is-stale' : ''}${slide.current ? ` slide-${slide.current}` : ''}`} aria-busy={stale} {...swipe}
+        key={shownDays[0]}>
         {/* Dias da semana no topo: letra e número, hoje num círculo azul. */}
         <div className="cal-row cal-days">
           <span className="cal-gutter" />
