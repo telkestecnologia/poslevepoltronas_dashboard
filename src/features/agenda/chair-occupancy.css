@@ -99,24 +99,6 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .cal-moves-count b.pickup { background: #fbd3cf; color: #8c1d18; }
 
 .cal-move em { display: block; margin-top: 2px; font-style: normal; font-weight: 800; }
-.occupancy-add { display: inline-flex; align-items: center; gap: 6px; height: 38px; white-space: nowrap; }
-
-/* Janela "Novo aluguel": campos em duas colunas, agrupados como no calendário. */
-.modal-backdrop > .modal.rental-modal { width: min(820px, calc(100vw - 32px)); }
-.rental-form fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin: 0 0 14px; padding: 14px 16px 16px;
-  border: 1px solid #e3e6e8; border-radius: 14px; }
-.rental-form legend { display: flex; align-items: center; gap: 10px; padding: 0 6px; color: #0f4f57; font-size: 13px; font-weight: 800;
-  letter-spacing: 0.03em; text-transform: uppercase; }
-.rental-form label { display: grid; gap: 5px; margin: 0; }
-.rental-form .rental-wide { grid-column: 1 / -1; }
-.rental-form .rental-check { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; font-weight: 600; }
-.rental-form .rental-check input { width: 18px; height: 18px; }
-.rental-plan { padding: 3px 10px; border-radius: 99px; background: #e6f4f1; color: #0f4f57; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.rental-balance { margin: 0; padding: 10px 14px; border-radius: 10px; font-weight: 800; }
-.rental-balance.due { background: #fdecea; color: #b3261e; }
-.rental-balance.paid { background: #e6f4ea; color: #137333; }
-@media (max-width: 700px) { .rental-form fieldset { grid-template-columns: minmax(0, 1fr); } }
-
 /* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
 @media (max-width: 700px) {
   .cal { --gutter: 44px; }
