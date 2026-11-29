@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Building2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, REAL_SOURCES, type Branch, type Chair, type ManualBlock, type Order, type OrderStatus } from '../../api'
 import { fetchAllOrders, usePolling } from '../../data/orders'
@@ -15,11 +15,38 @@ const ACTIVE: OrderStatus[] = ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE'
 const LOOKBACK_DAYS = 120
 const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
+// Cores das barras, uma por aluguel (como as cores dos eventos da agenda do celular).
+const COLORS = ['#a48fd3', '#8e24aa', '#33b679', '#ef6c00', '#4285f4', '#e4c441', '#c0ca33', '#ad1457', '#7cb342',
+  '#795548', '#7986cb', '#a79b8e', '#e67c73', '#d50000', '#009688', '#3f51b5', '#f4511e', '#0b8043']
+// Fundo claro (amarelo, lima): texto escuro para dar leitura.
+const LIGHT = new Set(['#e4c441', '#c0ca33'])
 
-type Busy = { start: string; end: string; label: string; orderId?: string }
+function colorOf(id: string) {
+  let hash = 0
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return COLORS[hash % COLORS.length]
+}
+
+/** Dias do aluguel (do primeiro ao último dia, contando os dois). */
+function rentalDays(order: Order) {
+  return Math.round((Date.parse(`${order.end}T12:00:00Z`) - Date.parse(`${order.start}T12:00:00Z`)) / 86_400_000) + 1
+}
+
+function firstName(name: string) {
+  return name.trim().split(/\s+/)[0] ?? name
+}
+
+/** "08:00" ou a faixa "08:00–12:00". */
+function timeOf(value: string | null) {
+  if (!value) return ''
+  return value.length >= 11 ? `${value.slice(0, 5)}–${value.slice(6, 11)}` : value.slice(0, 5)
+}
+
+type Busy = { start: string; end: string; label: string; orderId?: string; order?: Order; blocked?: boolean }
 /** Trecho da linha: dias seguidos no mesmo estado (livre, o mesmo aluguel, o mesmo bloqueio ou manutenção). */
 /** period: o período inteiro do aluguel ou do bloqueio, mesmo quando passa do mês na tela (ex.: 25/11 a 15/12). */
-type Segment = { from: number; length: number; free: boolean; label: string; orderId?: string; period?: string }
+type Segment = { from: number; length: number; free: boolean; label: string; orderId?: string; period?: string; order?: Order; blocked?: boolean }
 /** agendaBranchId: filial escolhida no topo da Agenda. admin: o administrador também escolhe a filial no próprio gráfico. */
 type Props = { credentials: string; branches: Branch[]; agendaBranchId: string; admin: boolean; today: string; onOpenOrder: (id: string) => void }
 
@@ -31,7 +58,7 @@ export function busyByChair(orders: Order[], blocks: ManualBlock[], today: strin
     // Aguardando a nova data: a poltrona fica ocupada pelo bloqueio da remarcação, não pelo período pago antes.
     if (order.status === 'AWAITING_NEW_DATE') {
       const hold = order.rescheduleHold
-      if (hold) add(hold.chairId, { start: hold.start, end: hold.end, label: `Bloqueada p/ remarcação • ${order.customerName}`, orderId: order.id })
+      if (hold) add(hold.chairId, { start: hold.start, end: hold.end, label: `Bloqueada p/ remarcação • ${order.customerName}`, orderId: order.id, blocked: true })
       continue
     }
     if (!order.chairId) continue
@@ -39,9 +66,9 @@ export function busyByChair(orders: Order[], blocks: ManualBlock[], today: strin
     let end = order.pickupDate && order.pickupDate > planned ? order.pickupDate : planned
     // Retirada atrasada: a poltrona continua com a cliente até hoje.
     if (WITH_CLIENT.includes(order.status) && end < today) end = today
-    add(order.chairId, { start: order.stockStart ?? order.start, end, label: `Alugada • ${order.customerName}`, orderId: order.id })
+    add(order.chairId, { start: order.stockStart ?? order.start, end, label: `Alugada • ${order.customerName}`, orderId: order.id, order })
   }
-  for (const block of blocks) add(block.chairId, { start: block.start, end: block.end, label: `Bloqueada • ${block.reason}` })
+  for (const block of blocks) add(block.chairId, { start: block.start, end: block.end, label: `Bloqueada • ${block.reason}`, blocked: true })
   return busy
 }
 
@@ -54,8 +81,8 @@ function segmentsOf(days: string[], busy: Busy[], maintenance: boolean): Segment
     const previous = segments[segments.length - 1]
     if (previous && found === last) { previous.length += 1; return }
     last = found
-    segments.push(maintenance ? { from: index, length: 1, free: false, label: 'Em manutenção' }
-      : found ? { from: index, length: 1, free: false, label: found.label, orderId: found.orderId,
+    segments.push(maintenance ? { from: index, length: 1, free: false, label: 'Em manutenção', blocked: true }
+      : found ? { from: index, length: 1, free: false, label: found.label, orderId: found.orderId, order: found.order, blocked: found.blocked,
         period: found.start === found.end ? dayLabel(found.start) : `${dayLabel(found.start)} a ${dayLabel(found.end)}` }
       : { from: index, length: 1, free: true, label: 'Livre' })
   })
@@ -74,15 +101,14 @@ function segmentsOf(days: string[], busy: Busy[], maintenance: boolean): Segment
   return segments
 }
 
-function monthDays(month: string) {
-  const [year, value] = month.split('-').map(Number)
-  const count = new Date(Date.UTC(year, value, 0)).getUTCDate()
-  return Array.from({ length: count }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`)
+/** Segunda-feira da semana do dia (a semana vai de segunda a domingo, como na agenda do celular). */
+function mondayOf(iso: string) {
+  const weekday = new Date(`${iso}T12:00:00Z`).getUTCDay()
+  return shiftDay(iso, weekday === 0 ? -6 : 1 - weekday)
 }
 
-function shiftMonth(month: string, offset: number) {
-  const [year, value] = month.split('-').map(Number)
-  return new Date(Date.UTC(year, value - 1 + offset, 1)).toISOString().slice(0, 7)
+function weekDays(monday: string) {
+  return Array.from({ length: 7 }, (_, index) => shiftDay(monday, index))
 }
 
 function shiftDay(iso: string, offset: number) {
@@ -95,17 +121,21 @@ function dayLabel(iso: string) {
   return `${iso.slice(8)}/${iso.slice(5, 7)}`
 }
 
-/** Linha do tempo das poltronas no mês: verde = livre, vermelho = ocupada (alugada, bloqueada ou em manutenção). */
+/**
+ * Ocupação das poltronas no estilo da agenda do celular: a semana com os dias no topo (hoje num círculo azul), uma linha
+ * por poltrona com uma barra colorida para cada aluguel ("3 Juliana - 30 dias - Fortaleza"), bloqueio ou manutenção, e
+ * embaixo as entregas (amarelo) e retiradas (vermelho) de cada dia. O espaço vazio na linha é a poltrona livre.
+ */
 export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, today, onOpenOrder }: Props) {
   // Filial do gráfico: segue o filtro do topo da Agenda até o administrador escolher outra aqui (trocar o do topo volta a
   // seguir). O parceiro só recebe do servidor as filiais dele.
   const [picked, setPicked] = useState<{ from: string; id: string } | null>(null)
   const branchId = admin && picked && picked.from === agendaBranchId ? picked.id : agendaBranchId
-  const [month, setMonth] = useState(() => today.slice(0, 7))
+  const [monday, setMonday] = useState(() => mondayOf(today))
   const [data, setData] = useState<{ key: string; days: string[]; chairs: Chair[]; orders: Order[]; blocks: ManualBlock[] } | null>(null)
   const [error, setError] = useState('')
   const request = useRef(0)
-  const days = useMemo(() => monthDays(month), [month])
+  const days = useMemo(() => weekDays(monday), [monday])
   const from = days[0]
   const to = days[days.length - 1]
   const key = JSON.stringify({ branchId, from, to })
@@ -121,9 +151,9 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
         if (result.items.length < 100 || chairs.length >= result.total) break
       }
       const [inRange, withClient, blocks] = await Promise.all([
-        // O mês e alguns meses antes (para saber desde quando a poltrona livre está livre).
+        // A semana e alguns meses antes (para saber desde quando a poltrona livre está livre).
         fetchAllOrders(credentials, { source: REAL_SOURCES, statuses: HOLDING, branchId: branch, from: shiftDay(from, -LOOKBACK_DAYS), to }),
-        // Pedidos em andamento de qualquer data: retiradas atrasadas e os próximos aluguéis depois do mês.
+        // Pedidos em andamento de qualquer data: retiradas atrasadas e os próximos aluguéis depois da semana.
         fetchAllOrders(credentials, { source: REAL_SOURCES, statuses: ACTIVE, branchId: branch }),
         api.blocks(credentials),
       ])
@@ -138,8 +168,8 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
 
   usePolling(load, 30_000)
 
-  // Trocando o mês (ou a filial), o gráfico anterior continua na tela, apagado, até o novo chegar: o cartão não
-  // muda de tamanho e a página não pula para cima.
+  // Trocando a semana (ou a filial), a anterior continua na tela, apagada, até a nova chegar: o cartão não muda de
+  // tamanho e a página não pula para cima.
   const current = data
   const stale = !!data && data.key !== key
   const shownDays = current?.days ?? days
@@ -158,17 +188,23 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   const freeOn = shownDays.map((_, index) => rows.filter(row => row.segments.some(segment => segment.free
     && segment.from <= index && index < segment.from + segment.length)).length)
   const todayIndex = shownDays.indexOf(today)
-  // Marca de hoje: no meio da coluna do dia, em porcentagem da linha.
-  const todayLeft = todayIndex >= 0 ? `${((todayIndex + 0.5) / shownDays.length) * 100}%` : null
 
-  // Na tela pequena a linha rola para o lado: abre já perto de hoje.
-  const scroller = useRef<HTMLDivElement>(null)
-  const loaded = !!current
-  useEffect(() => {
-    const box = scroller.current
-    if (!box || todayIndex < 0 || box.scrollWidth <= box.clientWidth) return
-    box.scrollLeft = Math.max(0, (box.scrollWidth * (todayIndex - 3)) / shownDays.length)
-  }, [loaded, todayIndex, shownDays.length, current?.key])
+  // Entregas e retiradas de cada dia da semana, pelo horário combinado.
+  const moves = useMemo(() => {
+    if (!current) return shownDays.map(() => [])
+    const shown = new Set(groups.flatMap(group => group.rows.map(row => row.chair.id)))
+    return shownDays.map(day => current.orders.filter(order => shown.has(order.chairId) && order.status !== 'AWAITING_NEW_DATE')
+      .flatMap(order => [
+        ...((order.deliveryDate ?? order.start) === day ? [{ kind: 'delivery' as const, order, time: order.deliveryTime }] : []),
+        ...((order.pickupDate ?? order.end) === day ? [{ kind: 'pickup' as const, order, time: order.pickupTime }] : []),
+      ]).sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99')))
+  }, [current, groups, shownDays])
+
+  const firstMonth = monthOnly.format(new Date(`${shownDays[0]}T12:00:00Z`))
+  const lastMonth = monthOnly.format(new Date(`${shownDays[6]}T12:00:00Z`))
+  const weekTitle = firstMonth === lastMonth ? monthFormatter.format(new Date(`${shownDays[6]}T12:00:00Z`))
+    : `${firstMonth} – ${monthFormatter.format(new Date(`${shownDays[6]}T12:00:00Z`))}`
+  const thisWeek = mondayOf(today)
 
   return <section className="panel occupancy" aria-label="Poltronas livres e ocupadas por dia">
     <div className="occupancy-heading">
@@ -181,59 +217,69 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
           <option value="ALL">Todas as filiais</option>
           {branches.map(item => <option key={item.id} value={item.id}>{branchLabel(item.name)}</option>)}
         </select></label>}
-      <div className="occupancy-month" role="group" aria-label="Mês do gráfico">
-        <button type="button" aria-label="Mês anterior" onClick={() => setMonth(value => shiftMonth(value, -1))}><ChevronLeft size={18} /></button>
-        <strong>{monthFormatter.format(new Date(`${month}-01T12:00:00Z`))}</strong>
-        <button type="button" aria-label="Próximo mês" onClick={() => setMonth(value => shiftMonth(value, 1))}><ChevronRight size={18} /></button>
-        {month !== today.slice(0, 7) && <button type="button" className="occupancy-today" onClick={() => setMonth(today.slice(0, 7))}>Este mês</button>}
+      <div className="occupancy-month" role="group" aria-label="Semana do gráfico">
+        <button type="button" aria-label="Semana anterior" onClick={() => setMonday(value => shiftDay(value, -7))}><ChevronLeft size={18} /></button>
+        <strong>{weekTitle}</strong>
+        <button type="button" aria-label="Próxima semana" onClick={() => setMonday(value => shiftDay(value, 7))}><ChevronRight size={18} /></button>
+        {monday !== thisWeek && <button type="button" className="occupancy-today" onClick={() => setMonday(thisWeek)}>Hoje</button>}
       </div>
       </div>
     </div>
-    <div className="occupancy-legend"><span><i className="free" /> Livre</span><span><i className="busy" /> Ocupada</span></div>
     {error && <div className="form-error" role="alert">{error}</div>}
     {!current ? (error ? null : <p className="occupancy-empty">Carregando poltronas...</p>)
       : rows.length === 0 ? <p className="occupancy-empty">Nenhuma poltrona nesta filial.</p>
-      : <div className={`occupancy-chart${stale ? ' is-stale' : ''}`} aria-busy={stale} style={{ ['--days' as string]: shownDays.length }}>
-        {/* Nomes fixos à esquerda; dias e linhas rolam juntos para o lado na tela pequena. */}
-        <div className="occupancy-names">
-          <span className="occupancy-axis-spacer" />
-          {groups.map(group => <div key={group.branch.id}>
-            {branchId === 'ALL' && <span className="occupancy-branch">{branchLabel(group.branch.name)}</span>}
-            {group.rows.map(row => <span key={row.chair.id} className="occupancy-name">{row.name.replace('Poltrona ', '')}</span>)}
-          </div>)}
-          <span className="occupancy-name muted">Livres</span>
+      : <div className={`cal${stale ? ' is-stale' : ''}`} aria-busy={stale}>
+        {/* Dias da semana no topo: letra e número, hoje num círculo azul. */}
+        <div className="cal-row cal-days">
+          <span className="cal-gutter" />
+          {shownDays.map(day => <span key={day} className={`cal-day${day === today ? ' today' : ''}`}>
+            <small>{weekdayInitials[new Date(`${day}T12:00:00Z`).getUTCDay()]}</small><b>{Number(day.slice(8))}</b></span>)}
         </div>
-        <div className="occupancy-scroll" ref={scroller}>
-          <div className="occupancy-track">
-            {todayLeft && <span className="occupancy-now" style={{ left: todayLeft }} aria-hidden="true" />}
-            <div className="occupancy-axis">
-              {shownDays.map(day => <span key={day} className={day === today ? 'today' : undefined}>
-                <small>{weekdayInitials[new Date(`${day}T12:00:00Z`).getUTCDay()]}</small>{day.slice(8)}</span>)}
-            </div>
-            {groups.map(group => <div key={group.branch.id}>
-              {branchId === 'ALL' && <span className="occupancy-branch-spacer" />}
-              {group.rows.map(row => <div key={row.chair.id} className="occupancy-row">
-                <div className="occupancy-line">
-                  {row.segments.map(segment => {
-                    const text = `${row.name} • ${segment.period ?? `${dayLabel(shownDays[segment.from])}${segment.length > 1 ? ` a ${dayLabel(shownDays[segment.from + segment.length - 1])}` : ''}`}: ${segment.label}`
-                    const style = { width: `${(segment.length / shownDays.length) * 100}%` }
-                    const className = `occupancy-segment ${segment.free ? 'free' : 'busy'}`
-                    const orderId = segment.orderId
-                    return orderId
-                      ? <button type="button" key={segment.from} className={className} style={style} title={`${text} (clique para abrir o pedido)`}
-                        aria-label={text} onClick={() => onOpenOrder(orderId)} />
-                      : <span key={segment.from} className={className} style={style} title={text} aria-label={text} role="img" />
-                  })}
-                </div>
-              </div>)}
-            </div>)}
-            <div className="occupancy-axis occupancy-free">
-              {freeOn.map((count, index) => <span key={shownDays[index]}>{count}</span>)}
-            </div>
+        <div className="cal-body">
+          {groups.map(group => <div key={group.branch.id}>
+            {branchId === 'ALL' && <div className="cal-branch">{branchLabel(group.branch.name)}</div>}
+            {group.rows.map(row => {
+              const code = row.name.replace('Poltrona ', '')
+              const number = String(Number(code.match(/(\d+)$/)?.[1] ?? 0) || code)
+              return <div key={row.chair.id} className="cal-row">
+                <span className="cal-gutter" title={row.name}>{code}</span>
+                {row.segments.map(segment => {
+                  const range = segment.period ?? `${dayLabel(shownDays[segment.from])}${segment.length > 1 ? ` a ${dayLabel(shownDays[segment.from + segment.length - 1])}` : ''}`
+                  const text = `${row.name} • ${range}: ${segment.label}`
+                  const style = { gridColumn: `${segment.from + 2} / span ${segment.length}` }
+                  if (segment.free) return <span key={segment.from} className="cal-free" style={style} title={text} aria-label={text} role="img" />
+                  const order = segment.order
+                  const label = order ? `${number} ${firstName(order.customerName)} - ${rentalDays(order)} dias - ${order.municipalityName}`
+                    : `${number} ${segment.label}`
+                  const color = order ? colorOf(order.id) : undefined
+                  const className = `cal-bar${segment.blocked ? ' blocked' : ''}${color && LIGHT.has(color) ? ' light' : ''}`
+                  const orderId = segment.orderId
+                  return orderId
+                    ? <button type="button" key={segment.from} className={className} style={{ ...style, background: color }}
+                      title={`${text} (clique para abrir o pedido)`} aria-label={text} onClick={() => onOpenOrder(orderId)}>{label}</button>
+                    : <span key={segment.from} className={className} style={{ ...style, background: color }} title={text} aria-label={text} role="img">{label}</span>
+                })}
+              </div>
+            })}
+          </div>)}
+          <div className="cal-row cal-free-count">
+            <span className="cal-gutter">Livres</span>
+            {freeOn.map((count, index) => <span key={shownDays[index]} className={index === todayIndex ? 'today' : undefined}>{count}</span>)}
           </div>
         </div>
+        {/* Entregas (amarelo) e retiradas (vermelho) de cada dia, pelo horário combinado. */}
+        <div className="cal-row cal-moves">
+          <span className="cal-gutter">Entregas e retiradas</span>
+          {moves.map((items, index) => <div key={shownDays[index]} className="cal-moves-day">
+            {items.map(item => <button type="button" key={`${item.kind}-${item.order.id}`} className={`cal-move ${item.kind}`}
+              title={`${item.kind === 'delivery' ? 'Entrega' : 'Retirada'} • ${item.order.customerName}${item.time ? ` • ${timeOf(item.time)}` : ''}`}
+              onClick={() => onOpenOrder(item.order.id)}>
+              {item.time && <small>{timeOf(item.time)}</small>}
+              {item.kind === 'delivery' ? 'Entrega' : 'Retirada'} {firstName(item.order.customerName)}</button>)}
+          </div>)}
+        </div>
       </div>}
-    <p className="occupancy-note">Passe o mouse na linha para ver quem está com a poltrona; clique no vermelho para abrir o pedido. Vermelho também
-      para bloqueio e manutenção. Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
+    <p className="occupancy-note">Cada cor é um aluguel: clique na barra para abrir o pedido. Espaço vazio é poltrona livre (passe o mouse para ver
+      até quando); cinza listrado é bloqueio ou manutenção. Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
   </section>
 }

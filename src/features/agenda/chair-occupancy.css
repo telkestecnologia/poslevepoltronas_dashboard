@@ -56,3 +56,48 @@ button.occupancy-segment { cursor: pointer; }
 
 .occupancy-free { height: 24px; align-items: center; color: #2f7a4c; font-weight: 700; }
 .occupancy-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+/* Agenda da semana (estilo da agenda do celular): dias no topo, uma linha por poltrona com barras coloridas. */
+.cal { --gutter: 64px; margin-top: 14px; transition: opacity 0.15s; font-family: 'Roboto', 'Outfit', sans-serif; }
+.cal.is-stale { opacity: 0.45; pointer-events: none; }
+.cal-row { display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr)); column-gap: 4px; align-items: center; }
+.cal-gutter { grid-column: 1; color: #70757a; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-days { position: sticky; top: 0; z-index: 2; padding-bottom: 8px; background: var(--surface, #fff); }
+.cal-day { display: grid; justify-items: center; gap: 2px; color: #3c4043; }
+.cal-day small { font-size: 12px; font-weight: 600; color: #70757a; }
+.cal-day b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 22px; font-weight: 400; }
+.cal-day.today small { color: #1a73e8; }
+.cal-day.today b { background: #1a73e8; color: #fff; font-weight: 500; }
+.cal-body { position: relative; display: grid; gap: 5px; padding: 8px 0 10px; border-top: 1px solid #e3e6e8; border-bottom: 1px solid #e3e6e8; }
+.cal-body > div { display: grid; gap: 5px; }
+.cal-branch { margin-top: 4px; color: #0f4f57; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cal-row > .cal-free { height: 30px; }
+.cal-bar { display: block; height: 30px; min-width: 0; padding: 0 8px; border: 0; border-radius: 6px; color: #fff; font: inherit; font-size: 13px;
+  font-weight: 600; line-height: 30px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+button.cal-bar { cursor: pointer; transition: filter 0.15s, transform 0.15s; }
+button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.cal-bar.light { color: #202124; }
+.cal-bar.blocked { background: repeating-linear-gradient(135deg, #dadce0 0 8px, #e8eaed 8px 16px) !important; color: #3c4043; }
+.cal-free-count span:not(.cal-gutter) { text-align: center; color: #188038; font-size: 13px; font-weight: 700; }
+.cal-free-count span.today { color: #1a73e8; }
+.cal-moves { align-items: start; padding-top: 10px; }
+.cal-moves .cal-gutter { white-space: normal; line-height: 1.25; }
+.cal-moves-day { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.cal-move { display: grid; min-width: 0; padding: 5px 7px; border: 0; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700;
+  line-height: 1.2; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.cal-move small { font-size: 11px; font-weight: 500; opacity: 0.85; }
+.cal-move.delivery { background: #f6bf26; color: #3c2f00; }
+.cal-move.pickup { background: #d50000; color: #fff; }
+.cal-move:hover { filter: brightness(1.06); }
+
+/* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
+@media (max-width: 700px) {
+  .cal { --gutter: 40px; }
+  .cal-row { column-gap: 2px; }
+  .cal-gutter { font-size: 10px; }
+  .cal-day b { width: 32px; height: 32px; font-size: 17px; }
+  .cal-bar { height: 26px; padding: 0 5px; font-size: 11px; line-height: 26px; border-radius: 5px; }
+  .cal-row > .cal-free { height: 26px; }
+  .cal-move { padding: 4px; font-size: 10px; }
+  .cal-moves .cal-gutter { font-size: 9px; }
+}
