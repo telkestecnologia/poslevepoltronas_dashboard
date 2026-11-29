@@ -68,7 +68,7 @@ type Props = { credentials: string; branches: Branch[]; agendaBranchId: string; 
 
 /** Dia (Fortaleza) em que o pedido foi concluído, pelo histórico. */
 function completedOn(order: Order) {
-  const at = order.history?.findLast(event => event.action === 'STATUS_COMPLETED')?.at
+  const at = [...(order.history ?? [])].reverse().find(event => event.action === 'STATUS_COMPLETED')?.at
   return at ? new Date(at).toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' }) : null
 }
 
