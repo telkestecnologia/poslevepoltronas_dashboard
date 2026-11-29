@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Building2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Building2, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, REAL_SOURCES, type Branch, type Chair, type ManualBlock, type Order, type OrderStatus } from '../../api'
 import { balanceCents, currency, fetchAllOrders, usePolling } from '../../data/orders'
 import { branchLabel, chairName, onlyOfficialBranches } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
 import './chair-occupancy.css'
+import { RentalModal } from './RentalModal'
 
 // Pedidos que seguram a poltrona (mesma regra do Cadastro Manual) e os concluídos, para os dias que já passaram.
 const HOLDING: OrderStatus[] = ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING', 'COMPLETED']
@@ -143,6 +144,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   const [monday, setMonday] = useState(() => mondayOf(today))
   const [data, setData] = useState<{ key: string; days: string[]; chairs: Chair[]; orders: Order[]; blocks: ManualBlock[] } | null>(null)
   const [error, setError] = useState('')
+  const [adding, setAdding] = useState(false)
   const request = useRef(0)
   const days = useMemo(() => weekDays(monday), [monday])
   const from = days[0]
@@ -229,6 +231,8 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
           <option value="ALL">Todas as filiais</option>
           {branches.map(item => <option key={item.id} value={item.id}>{branchLabel(item.name)}</option>)}
         </select></label>}
+      {/* Novo aluguel: janela no meio da tela com as informações do calendário. */}
+      <button type="button" className="button primary occupancy-add" onClick={() => setAdding(true)}><CalendarPlus size={16} /> Novo aluguel</button>
       <div className="occupancy-month" role="group" aria-label="Semana do gráfico">
         <button type="button" aria-label="Semana anterior" onClick={() => setMonday(value => shiftDay(value, -7))}><ChevronLeft size={18} /></button>
         <strong>{weekTitle}</strong>
@@ -264,7 +268,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
                   const order = segment.order
                   // Número da poltrona, cliente, plano (dias) e bairro da entrega; 💲 quando ainda falta receber.
                   const due = order ? balanceCents(order) : 0
-                  const label = order ? `${due > 0 ? '💲 ' : ''}${number} ${firstName(order.customerName)} - ${rentalDays(order)} dias - ${districtOf(order)}`
+                  const label = order ? `${number} ${firstName(order.customerName)}${due > 0 ? ` • 💲 falta receber ${currency(due)} •` : ' -'} ${rentalDays(order)} dias - ${districtOf(order)}`
                     : `${number} ${segment.label}`
                   const color = order ? colorOfChair.get(row.chair.id) : undefined
                   const className = `cal-bar${segment.blocked ? ' blocked' : ''}${color && LIGHT.has(color) ? ' light' : ''}${due > 0 ? ' due' : ''}`
@@ -299,15 +303,18 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
                   title={`${item.kind === 'delivery' ? 'Entrega' : 'Retirada'} • ${chairName(item.order.chairCode, item.order.branchName)} • ${item.order.customerName} • ${districtOf(item.order)}${item.time ? ` • ${timeOf(item.time)}` : ''}${owed > 0 ? ` • falta receber ${currency(owed)}` : ''}`}
                   onClick={() => onOpenOrder(item.order.id)}>
                   {item.time && <small>{timeOf(item.time)}</small>}
-                  {item.kind === 'delivery' ? 'Entrega' : 'Retirada'} {numberOf(item.order.chairCode)} {firstName(item.order.customerName)}{owed > 0 ? ' 💲' : ''}</button>
+                  {item.kind === 'delivery' ? 'Entrega' : 'Retirada'} {numberOf(item.order.chairCode)} {firstName(item.order.customerName)}
+                  {owed > 0 && <em>💲 falta receber {currency(owed)}</em>}</button>
               })}
             </div>
           })}
         </div>
       </div>}
     <p className="occupancy-note">Cada cor é uma poltrona, na ordem dos números: clique na barra para abrir o pedido. Espaço em branco é poltrona
-      livre (passe o mouse para ver até quando); cinza listrado é bloqueio ou manutenção. 💲 = ainda falta receber da cliente.
+      livre (passe o mouse para ver até quando); cinza listrado é bloqueio ou manutenção. 💲 mostra quanto ainda falta receber da cliente.
       Pedidos sem pagamento confirmado não ocupam a poltrona.</p>
+    {adding && <RentalModal credentials={credentials} branches={branches} initialBranchId={branchId} today={today}
+      onClose={() => setAdding(false)} onSaved={() => void load()} />}
   </section>
 }
 
