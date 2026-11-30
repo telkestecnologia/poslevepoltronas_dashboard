@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Paperclip, RefreshCw, Send, X, MessagesSquare } from 'lucide-react'
-import { api, sendConversationAttachment, type Conversation, type ConversationAnalysis, type ConversationMessage } from '../../api'
+import { api, ApiError, sendConversationAttachment, type Conversation, type ConversationAnalysis, type ConversationMessage } from '../../api'
 import { conversationState, customerLabel, customerNumber, nameColor, stageTone } from '../../utils/conversations'
 import { MessageImages, WhatsAppText } from './WhatsAppText'
 import { VoiceRecorder } from './VoiceRecorder'
@@ -33,6 +33,8 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
   const [selected, setSelected] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ConversationMessage[]>([])
   const [chatError, setChatError] = useState('')
+  /** A conversa aberta foi apagada: para de consultar (antes pedia o 404 a cada 5 s, até com a aba escondida). */
+  const [chatMissing, setChatMissing] = useState(false)
   // Sem "Tudo": começa em Pediu ajuda, que vem primeiro e em destaque.
   const [filter, setFilter] = useState<Filter>('HELP')
   // No computador, a lista de contatos recolhe (igual ao menu) para a conversa ficar mais larga.
@@ -62,6 +64,7 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     setMessages([])
     setDraft('')
     setChatError('')
+    setChatMissing(false)
   }, [selectedId])
 
   const loadList = useCallback(() => api.conversations(credentials)
@@ -71,20 +74,25 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
 
   const loadChat = useCallback((id: string) => Promise.all([api.conversation(credentials, id), api.conversationMessages(credentials, id)])
     .then(([detail, list]) => { setSelected(detail); setMessages(list); setChatError('') },
-      failure => setChatError(getMessage(failure))), [credentials])
+      failure => {
+        if (failure instanceof ApiError && failure.status === 404) {
+          setChatMissing(true)
+          setChatError('Esta conversa não está mais disponível.')
+        } else setChatError(getMessage(failure))
+      }), [credentials])
 
   useEffect(() => {
     void loadList()
-    const timer = setInterval(() => void loadList(), 10_000)
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void loadList() }, 10_000)
     return () => clearInterval(timer)
   }, [loadList])
 
   useEffect(() => {
-    if (!selectedId) return
+    if (!selectedId || chatMissing) return
     void loadChat(selectedId)
-    const timer = setInterval(() => void loadChat(selectedId), 5_000)
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void loadChat(selectedId) }, 5_000)
     return () => clearInterval(timer)
-  }, [selectedId, loadChat])
+  }, [selectedId, loadChat, chatMissing])
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight })
