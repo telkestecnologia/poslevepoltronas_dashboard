@@ -424,6 +424,8 @@ export type MenuSummary = {
   unanswered: number
   lastUnansweredAt: string | null
   lastOrderCreatedAt: string | null
+  /** Muda quando muda algum pedido dos avisos; ausente em backend antigo. */
+  attentionOrdersVersion?: string
 }
 
 export class ApiError extends Error {

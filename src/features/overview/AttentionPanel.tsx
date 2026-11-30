@@ -151,13 +151,15 @@ function iconOf(alert: Alert) {
   return <AlertTriangle size={17} />
 }
 
-/** Sem mudança no resumo do menu, a lista de conversas ainda é conferida a cada 2 min. */
+/** Sem mudança no resumo do menu, a lista de conversas ainda é conferida a cada 2 min e os pedidos a cada 5. */
 const CONVERSATIONS_IDLE_MS = 120_000
+const ORDERS_IDLE_MS = 5 * 60_000
 
 /**
  * "Precisa da sua atenção" da Visão geral. A lista de conversas é buscada quando o resumo do menu mostra mensagem nova
  * de cliente ou mudança nas conversas pedindo atenção (e a cada 2 min); antes vinha a cada 10 s (30/11/2026). Os
- * pedidos atualizam a cada 30 s e as dúvidas da Isa vêm do resumo. Com as notificações do navegador ligadas, cada
+ * pedidos dos avisos só são baixados de novo quando a assinatura deles no resumo muda (e a cada 5 min); antes, todas as
+ * páginas a cada 30 s. Backend sem a assinatura: continua a cada 30 s. As dúvidas da Isa vêm do resumo. Com as notificações do navegador ligadas, cada
  * aviso urgente novo vira uma notificação que abre o pedido ou a conversa.
  */
 export function AttentionPanel({ credentials, summary, onOpen }: {
@@ -189,7 +191,8 @@ export function AttentionPanel({ credentials, summary, onOpen }: {
   ]), [credentials])
 
   usePolling(loadConversations, CONVERSATIONS_IDLE_MS)
-  usePolling(loadOrders, 30_000)
+  const version = summary?.attentionOrdersVersion ?? null
+  usePolling(loadOrders, version ? ORDERS_IDLE_MS : 30_000)
 
   // Mensagem nova de cliente ou mudança no número de conversas pedindo atenção: busca a lista na hora.
   const signature = summary ? `${summary.conversationsNeedingAttention}|${summary.lastCustomerActivityAt ?? ''}` : null
@@ -200,6 +203,15 @@ export function AttentionPanel({ credentials, summary, onOpen }: {
     lastSignature.current = signature
     if (previous !== null && previous !== signature) void loadConversations()
   }, [signature, loadConversations])
+
+  // Algum pedido dos avisos mudou (entrou, saiu, mudou de status, ganhou evento ou problema): busca os pedidos na hora.
+  const lastVersion = useRef<string | null>(null)
+  useEffect(() => {
+    if (!version) return
+    const previous = lastVersion.current
+    lastVersion.current = version
+    if (previous !== null && previous !== version) void loadOrders()
+  }, [version, loadOrders])
 
   const alerts = useMemo(() => orders === null ? null
     : buildAlerts({ orders, conversations, unanswered, maintenance }), [orders, conversations, unanswered, maintenance])
