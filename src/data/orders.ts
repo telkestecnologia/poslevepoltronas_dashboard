@@ -118,7 +118,7 @@ const PAGE_LIMIT = 100
 export async function fetchAllOrders(credentials: string, query: OrderQuery): Promise<Order[]> {
   const items: Order[] = []
   for (let page = 0; page < 50; page += 1) {
-    const result = await api.orderPage(credentials, query, page, PAGE_LIMIT)
+    const result = await api.orderPage(credentials, { ...query, summary: false }, page, PAGE_LIMIT)
     items.push(...result.items)
     if (result.items.length < PAGE_LIMIT || items.length >= result.total) break
   }

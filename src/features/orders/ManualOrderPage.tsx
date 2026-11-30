@@ -44,7 +44,7 @@ export function ManualOrderPage({ credentials, onOpenOrder, conversationId, edit
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
   useEffect(() => { const timer = window.setTimeout(() => setTerm(search.trim()), 300); return () => window.clearTimeout(timer) }, [search])
-  const loadRecent = useCallback(() => api.orderPage(credentials, { source: 'MANUAL', search: term || undefined }, 0, 10)
+  const loadRecent = useCallback(() => api.orderPage(credentials, { source: 'MANUAL', search: term || undefined, summary: false }, 0, 10)
     .then(page => setRecent(page.items)).catch(cause => setError(getMessage(cause))), [credentials])
 
   useEffect(() => {

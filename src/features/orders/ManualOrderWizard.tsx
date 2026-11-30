@@ -172,7 +172,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         const chairPage = await api.chairs(credentials, { page: 0, size: 100, search: '', status: 'ACTIVE', branchId })
         const orders: Order[] = []
         for (let page = 0; page < 10; page++) {
-          const result = await api.orderPage(credentials, { statuses: OCCUPYING, source: ['CHECKOUT', 'MANUAL'], branchId }, page, 100)
+          const result = await api.orderPage(credentials, { statuses: OCCUPYING, source: ['CHECKOUT', 'MANUAL'], branchId, summary: false }, page, 100)
           orders.push(...result.items)
           if (orders.length >= result.total || result.items.length === 0) break
         }
