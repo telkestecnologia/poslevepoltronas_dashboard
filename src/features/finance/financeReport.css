@@ -11,7 +11,9 @@
 .finance-kind.selected.inflow { border-color: #2e9b5f; }
 .finance-kind.selected.outflow { border-color: #d4412d; }
 /* Período: modal compacto, De e Até lado a lado, tudo com a mesma margem interna. */
-.modal.finance-filter-modal { width: min(100%, 440px); }
+.modal.finance-filter-modal,
+.dashboard-shell .modal.finance-filter-modal,
+.modal-backdrop > .modal.finance-filter-modal { width: min(100% - 32px, 440px); }
 .finance-filter-modal .modal-head { padding: 20px 22px 16px; }
 .finance-filter-modal .finance-filter-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 18px 22px 6px; }
 .finance-filter-modal .overview-rentals-date { min-width: 0; font-size: 12px; font-weight: 700; }
