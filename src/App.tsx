@@ -22,6 +22,7 @@ import { PaymentsPricingPage } from './features/payments/PaymentsPricingPage'
 import { useDashboard } from './hooks/useDashboard'
 import { useMenuBadges } from './hooks/useMenuBadges'
 import { useMenuCounts } from './hooks/useMenuCounts'
+import { useMenuSummary } from './hooks/useMenuSummary'
 import { useManualDraftCount } from './utils/manualDraft'
 
 function App() {
@@ -37,8 +38,9 @@ function App() {
     notificationsPage,
     dialog,
   } = useDashboard()
-  const badges = useMenuBadges(session.staff ? session.credentials : null, session.staff?.email ?? '', navigation.page)
-  const menuCounts = useMenuCounts(session.staff ? session.credentials : null)
+  const menuSummary = useMenuSummary(session.staff ? session.credentials : null)
+  const badges = useMenuBadges(menuSummary, session.staff ? session.credentials : null, session.staff?.email ?? '', navigation.page)
+  const menuCounts = useMenuCounts(menuSummary)
   // Bolinha vermelha em "Pedido manual" enquanto houver um cadastro manual em aberto (rascunho não concluído).
   const manualDrafts = useManualDraftCount()
   const counts = manualDrafts ? { ...menuCounts, manualOrder: manualDrafts } : menuCounts

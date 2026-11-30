@@ -414,6 +414,16 @@ export type AnticipationSimulation = {
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 export const tenantSlug = import.meta.env.VITE_TENANT_SLUG || 'pos-leve'
 
+/** Resumo do menu: conversas pedindo resposta, entregas e retiradas de hoje, dúvidas da Isa e o pedido mais novo. */
+export type MenuSummary = {
+  conversationsNeedingAttention: number
+  lastCustomerActivityAt: string | null
+  agendaToday: number
+  unanswered: number
+  lastUnansweredAt: string | null
+  lastOrderCreatedAt: string | null
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -580,6 +590,8 @@ export const api = {
     request<void>(credentials, `/finance/outflows/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   aiKnowledge: (credentials: string) => request<AiKnowledge[]>(credentials, '/ai/knowledge'),
   aiUnanswered: (credentials: string) => request<AiUnansweredQuestion[]>(credentials, '/ai/unanswered'),
+  /** Números e datas do menu (contadores e círculos), numa consulta leve só. */
+  menuSummary: (credentials: string) => request<MenuSummary>(credentials, '/menu-summary'),
   aiNotificationSettings: (credentials: string) =>
     request<AiNotificationSettings>(credentials, '/ai/notifications'),
   saveAiNotificationSettings: (credentials: string, data: AiNotificationSettings) =>
