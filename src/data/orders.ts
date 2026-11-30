@@ -65,6 +65,7 @@ const eventLabels: Record<string, string> = {
   MANUAL_PAYMENT_REMOVED: 'Pagamento desfeito', CHAIR_CHANGED: 'Poltrona trocada',
   BALANCE_REMINDER_SENT: 'Lembrete do pagamento (2 dias antes da entrega)',
   BALANCE_EVE_REMINDER_SENT: 'Lembrete do pagamento (véspera da entrega)',
+  REFERRAL_DISCOUNT: 'Desconto de indicação', PIX_DISCOUNT: 'Desconto no Pix', DISCOUNT_REMOVED: 'Desconto retirado',
   SALE_DETAILS_UPDATED: 'Detalhes da venda', CUSTOMER_DETAILS_UPDATED: 'Ficha do cliente', CONTRACT_FILE_UPLOADED: 'Contrato anexado',
 }
 
