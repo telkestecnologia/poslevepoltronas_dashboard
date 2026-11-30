@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { chairName } from '../../utils/branches'
 import { AlertTriangle, Armchair, Check, ChevronRight, MessagesSquare, Sparkles } from 'lucide-react'
-import { api, REAL_SOURCES, type Conversation, type Order, type OrderStatus } from '../../api'
+import { api, REAL_SOURCES, type Conversation, type MenuSummary, type Order, type OrderStatus } from '../../api'
 import { fetchAllOrders, isRealOrder, orderStatusLabel, paymentAlert, paymentName, usePolling } from '../../data/orders'
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -151,14 +151,21 @@ function iconOf(alert: Alert) {
   return <AlertTriangle size={17} />
 }
 
+/** Sem mudança no resumo do menu, a lista de conversas ainda é conferida a cada 2 min. */
+const CONVERSATIONS_IDLE_MS = 120_000
+
 /**
- * "Precisa da sua atenção" da Visão geral. As conversas atualizam a cada 10 segundos e os pedidos a cada 30; com as
- * notificações do navegador ligadas, cada aviso urgente novo vira uma notificação que abre o pedido ou a conversa.
+ * "Precisa da sua atenção" da Visão geral. A lista de conversas é buscada quando o resumo do menu mostra mensagem nova
+ * de cliente ou mudança nas conversas pedindo atenção (e a cada 2 min); antes vinha a cada 10 s (30/11/2026). Os
+ * pedidos atualizam a cada 30 s e as dúvidas da Isa vêm do resumo. Com as notificações do navegador ligadas, cada
+ * aviso urgente novo vira uma notificação que abre o pedido ou a conversa.
  */
-export function AttentionPanel({ credentials, onOpen }: { credentials: string; onOpen: (target: AttentionTarget) => void }) {
+export function AttentionPanel({ credentials, summary, onOpen }: {
+  credentials: string; summary: MenuSummary | null; onOpen: (target: AttentionTarget) => void
+}) {
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [unanswered, setUnanswered] = useState(0)
+  const unanswered = summary?.unanswered ?? 0
   const [maintenance, setMaintenance] = useState(0)
   const [showAll, setShowAll] = useState(false)
   // Ligadas por padrão (só o Perfil desliga). Na primeira vez, o navegador pede a permissão.
@@ -177,13 +184,22 @@ export function AttentionPanel({ credentials, onOpen }: { credentials: string; o
   // Uma falha aqui só esconde o aviso correspondente.
   const loadOrders = useCallback(() => Promise.all([
     fetchAttentionOrders(credentials).then(setOrders, () => setOrders(current => current ?? [])),
-    api.aiUnanswered(credentials).then(list => setUnanswered(list.length), () => {}),
     api.chairs(credentials, { page: 0, size: 1, search: '', status: 'MAINTENANCE', branchId: 'ALL' })
       .then(page => setMaintenance(page.total), () => {}),
   ]), [credentials])
 
-  usePolling(loadConversations, 10_000)
+  usePolling(loadConversations, CONVERSATIONS_IDLE_MS)
   usePolling(loadOrders, 30_000)
+
+  // Mensagem nova de cliente ou mudança no número de conversas pedindo atenção: busca a lista na hora.
+  const signature = summary ? `${summary.conversationsNeedingAttention}|${summary.lastCustomerActivityAt ?? ''}` : null
+  const lastSignature = useRef<string | null>(null)
+  useEffect(() => {
+    if (!signature) return
+    const previous = lastSignature.current
+    lastSignature.current = signature
+    if (previous !== null && previous !== signature) void loadConversations()
+  }, [signature, loadConversations])
 
   const alerts = useMemo(() => orders === null ? null
     : buildAlerts({ orders, conversations, unanswered, maintenance }), [orders, conversations, unanswered, maintenance])
