@@ -1,5 +1,7 @@
 export type ChairStatus = 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
 
+/** Troca de poltrona com outro pedido: a poltrona chairCode está com o pedido de customerName (start a end). */
+export type ChairSwapOption = { chairId: string; chairCode: string; orderId: string; customerName: string; start: string; end: string; status: OrderStatus }
 export type Chair = {
   id: string
   code: string
@@ -723,6 +725,12 @@ export const api = {
   /** Troca a poltrona antes da entrega (os dias reservados vão para a nova poltrona). */
   changeOrderChair: (credentials: string, id: string, chairId: string, note: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/chair`, { method: 'PATCH', body: JSON.stringify({ chairId, note }) }),
+  /** Poltronas ocupadas no período por um único outro pedido com o qual dá para trocar (cada um cabe na do outro). */
+  orderChairSwaps: (credentials: string, id: string) =>
+    request<ChairSwapOption[]>(credentials, `/orders/${encodeURIComponent(id)}/chair/swaps`),
+  /** Troca a poltrona deste pedido com a do pedido orderId, de uma vez. */
+  swapOrderChair: (credentials: string, id: string, orderId: string, note: string) =>
+    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/chair/swap`, { method: 'POST', body: JSON.stringify({ orderId, note }) }),
   /** Cor da barra do pedido na Ocupação; vazia volta à cor da situação. */
   changeCalendarColor: (credentials: string, id: string, color: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/calendar-color`, { method: 'PATCH', body: JSON.stringify({ color }) }),

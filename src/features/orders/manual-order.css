@@ -157,3 +157,4 @@
 .mo-search input::-webkit-search-cancel-button { display: none; }
 .mo-search button { display: grid; place-items: center; border: 0; background: none; color: #8fa2a5; cursor: pointer; padding: 2px; }
 @media (max-width: 640px) { .mo-search { flex: 1 1 100%; } }
+.od-chair-swap-help { margin: 2px 0 0; }

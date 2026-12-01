@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Armchair, FileSignature, StickyNote, Trash2, Wallet } from 'lucide-react'
-import { api, uploadOrderContractFile, type Chair, type ContractFile, type Order, type PaymentMethod } from '../../api'
+import { api, uploadOrderContractFile, type Chair, type ChairSwapOption, type ContractFile, type Order, type PaymentMethod } from '../../api'
 import { getMessage } from '../../utils/errors'
 import { balanceCents, currency, dateLabel, manualTagText, paymentAlert, paymentMethodLabels } from '../../data/orders'
 import { toCents, todayIso } from '../../utils/money'
@@ -126,50 +126,86 @@ export function OrderFlags({ order }: { order: Order }) {
 }
 
 /**
- * Trocar a poltrona antes da entrega (ex.: a cliente só quer a bege) ou corrigir a poltrona registrada errada. Mostra só as poltronas da filial livres em todo o
- * período reservado; os dias passam para a nova poltrona.
+ * Trocar a poltrona antes da entrega (ex.: a cliente só quer a bege) ou corrigir a poltrona registrada errada. Mostra as
+ * poltronas da filial livres em todo o período reservado (os dias passam para a nova poltrona) e as que estão com um único
+ * outro pedido que cabe na poltrona deste: aí as duas trocam de uma vez (ex.: a equipe entregou as poltronas trocadas).
  */
 export function ChairSwap({ credentials, order, busy, perform }: {
   credentials: string; order: Order; busy: boolean; perform: Perform
 }) {
   const [open, setOpen] = useState(false)
   const [chairs, setChairs] = useState<Chair[] | null>(null)
-  const [chairId, setChairId] = useState('')
+  const [swaps, setSwaps] = useState<ChairSwapOption[]>([])
+  // "chair:<id>" para poltrona livre; "swap:<pedido>" para trocar com outro pedido.
+  const [choice, setChoice] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
   async function start() {
     setOpen(true)
     setChairs(null)
+    setSwaps([])
     setError('')
     try {
-      const list = await api.manualOrderChairs(credentials, order.branchId, order.stockStart ?? order.start, order.stockEnd ?? order.end)
+      const [list, swapList] = await Promise.all([
+        api.manualOrderChairs(credentials, order.branchId, order.stockStart ?? order.start, order.stockEnd ?? order.end),
+        // A lista de trocas é um extra: se falhar, as poltronas livres continuam aparecendo.
+        api.orderChairSwaps(credentials, order.id).catch(() => [] as ChairSwapOption[]),
+      ])
       setChairs(list)
-      setChairId(list[0]?.id ?? '')
+      setSwaps(swapList)
+      setChoice(list[0] ? `chair:${list[0].id}` : swapList[0] ? `swap:${swapList[0].orderId}` : '')
     } catch (cause) {
       setError(getMessage(cause))
       setChairs([])
     }
   }
 
+  const swap = choice.startsWith('swap:') ? swaps.find(item => `swap:${item.orderId}` === choice) : undefined
+  const empty = chairs !== null && chairs.length === 0 && swaps.length === 0
+  const firstName = (name: string) => name.split(/\s+/)[0]
+
+  function save() {
+    if (swap) {
+      void perform(() => api.swapOrderChair(credentials, order.id, swap.orderId, note.trim()),
+        `Poltronas trocadas: ${firstName(order.customerName)} com a ${swap.chairCode} e ${firstName(swap.customerName)} com a ${order.chairCode}.`,
+        () => { setOpen(false); setNote('') })
+      return
+    }
+    void perform(() => api.changeOrderChair(credentials, order.id, choice.slice(6), note.trim()), 'Poltrona trocada.',
+      () => { setOpen(false); setNote('') })
+  }
+
   if (!open) return <button type="button" className="button secondary od-chair-swap" disabled={busy} onClick={() => void start()}>
     <Armchair size={15} /> Trocar poltrona</button>
   return <div className="od-pay-form od-chair-swap-form">
-    <label>Nova poltrona<select value={chairId} disabled={!chairs || chairs.length === 0} onChange={event => setChairId(event.target.value)}>
-      {!chairs && <option value="">Procurando poltronas livres...</option>}
-      {chairs && chairs.length === 0 && <option value="">Nenhuma outra poltrona livre no período</option>}
-      {chairs?.map(chair => <option key={chair.id} value={chair.id}>Poltrona {chair.code}{chair.model ? ` • ${chair.model}` : ''}</option>)}
+    <label>Nova poltrona<select value={choice} disabled={!chairs || empty} onChange={event => setChoice(event.target.value)}>
+      {!chairs && <option value="">Procurando poltronas...</option>}
+      {empty && <option value="">Nenhuma outra poltrona livre no período</option>}
+      {chairs && chairs.length > 0 && <optgroup label="Livres no período">
+        {chairs.map(chair => <option key={chair.id} value={`chair:${chair.id}`}>Poltrona {chair.code}{chair.model ? ` • ${chair.model}` : ''}</option>)}
+      </optgroup>}
+      {swaps.length > 0 && <optgroup label="Trocar com outro pedido">
+        {swaps.map(item => <option key={item.orderId} value={`swap:${item.orderId}`}>
+          Poltrona {item.chairCode} • trocar com {item.customerName} ({shortIso(item.start)} a {shortIso(item.end)})</option>)}
+      </optgroup>}
     </select></label>
+    {swap && <p className="field-help od-chair-swap-help">Troca entre os dois pedidos: <strong>{order.customerName}</strong> fica com
+      a <strong>{swap.chairCode}</strong> e <strong>{swap.customerName}</strong> fica com a <strong>{order.chairCode}</strong>.
+      Os dias reservados vão junto e os valores não mudam.</p>}
     <label>Motivo <span className="optional">(opcional)</span><input maxLength={200} value={note} onChange={event => setNote(event.target.value)}
-      placeholder="Ex.: cliente só quer a bege" /></label>
+      placeholder={swap ? 'Ex.: a equipe entregou as poltronas trocadas' : 'Ex.: cliente só quer a bege'} /></label>
     {error && <p className="mo-warn">{error}</p>}
     <div className="od-actions">
       <button type="button" className="button secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
-      <button type="button" className="button primary" disabled={busy || !chairId}
-        onClick={() => void perform(() => api.changeOrderChair(credentials, order.id, chairId, note.trim()), 'Poltrona trocada.',
-          () => { setOpen(false); setNote('') })}>Trocar</button>
+      <button type="button" className="button primary" disabled={busy || !choice} onClick={save}>{swap ? 'Trocar as duas' : 'Trocar'}</button>
     </div>
   </div>
+}
+
+/** AAAA-MM-DD → DD/MM. */
+function shortIso(iso: string) {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 }
 
 /** Contrato assinado do pedido manual: abrir o arquivo anexado, ou anexar/trocar (PDF, JPG ou PNG, até 10 MB). */
