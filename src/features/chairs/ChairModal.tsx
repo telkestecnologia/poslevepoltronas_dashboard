@@ -167,8 +167,11 @@ export function ChairModal({
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={500}
                 rows={2}
-                placeholder="Informações úteis sobre o equipamento"
+                placeholder="Ex.: cor preta, reclina até 160°, com massagem"
               />
+              {/* A Isa lê o modelo e as observações para responder o cliente sobre cor, massagem, reclinação etc. */}
+              <small className="field-help">A Isa usa o modelo e estas observações para responder os clientes sobre cor,
+                massagem, reclinação e outras características. Escreva só o que o cliente pode saber.</small>
             </label>
           </>
           {error && (
