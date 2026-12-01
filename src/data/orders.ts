@@ -55,7 +55,7 @@ function humanize(code: string) {
 }
 
 const eventLabels: Record<string, string> = {
-  CREATED: 'Pedido criado', STOCK_EXPANDED: 'Intervalo de estoque ampliado', SCHEDULE_CHANGED: 'Horário alterado', EXPIRED: 'Prazo encerrado',
+  CREATED: 'Pedido criado', STOCK_EXPANDED: 'Intervalo de estoque ampliado', SCHEDULE_CHANGED: 'Data ou horário alterado', EXPIRED: 'Prazo encerrado',
   CANCELLED: 'Pedido cancelado', COURIER_ASSIGNED: 'Entregador alterado', ISSUE_OPENED: 'Problema registrado',
   ISSUE_RESOLVED: 'Problema resolvido', PIX_REQUESTED: 'Pix gerado', PIX_CONFIRMED: 'Pagamento com Pix confirmado',
     CARD_REQUESTED: 'Pagamento com cartão solicitado', CARD_CONFIRMED: 'Pagamento com cartão aprovado',
@@ -67,6 +67,17 @@ const eventLabels: Record<string, string> = {
   BALANCE_EVE_REMINDER_SENT: 'Lembrete do pagamento (véspera da entrega)',
   REFERRAL_DISCOUNT: 'Desconto de indicação', PIX_DISCOUNT: 'Desconto no Pix', DISCOUNT_REMOVED: 'Desconto retirado',
   SALE_DETAILS_UPDATED: 'Detalhes da venda', CUSTOMER_DETAILS_UPDATED: 'Ficha do cliente', CONTRACT_FILE_UPLOADED: 'Contrato anexado',
+  RESCHEDULED: 'Pedido remarcado', RESCHEDULE_HOLD: 'Poltrona reservada para a remarcação',
+  RESCHEDULE_HOLD_RELEASED: 'Reserva da remarcação liberada',
+  CUSTOMER_UPDATED: 'Dados do cliente atualizados', PAYMENT_LATER: 'Pagamento combinado para depois',
+  PAYMENT_LINK: 'Link de pagamento gerado', PAYMENT_CREATION_STUCK: 'Falha ao gerar a cobrança',
+  CONTRACT_LINK: 'Link do contrato enviado', CONTRACT_ACCEPTED: 'Contrato assinado pelo link',
+  CONTRACT_DECLINED: 'Contrato recusado', CONTRACT_SIGNED: 'Contrato assinado fora do sistema',
+  ORDER_CONFIRMED_NOTIFIED: 'Cliente avisado do pedido recebido', ORIGIN_QUESTION_SENT: 'Perguntado como conheceu a loja',
+  DELIVERY_DETAILS_REQUESTED: 'Dados da entrega pedidos ao cliente',
+  DELIVERY_DEPARTURE_NOTIFIED: 'Cliente avisado da saída para entrega', AFTER_DELIVERY_NOTIFIED: 'Mensagem pós-entrega enviada',
+  PICKUP_REMINDER_NOTIFIED: 'Cliente lembrado da retirada', PICKUP_DEPARTURE_NOTIFIED: 'Cliente avisado da saída para retirada',
+  WHATSAPP_DELIVERY_FAILED: 'WhatsApp não entregou a mensagem',
 }
 
 /** Texto da linha do tempo para cada código de evento gravado pelo backend no histórico do pedido. */
@@ -80,7 +91,7 @@ export type EventTone = 'start' | 'done' | 'problem' | 'closed' | 'step'
 export function eventTone(action: string): EventTone {
   if (action.startsWith('CREATED')) return 'start'
   if (['STATUS_COMPLETED', 'ISSUE_RESOLVED', 'PIX_CONFIRMED', 'CARD_CONFIRMED', 'MOCK_PAYMENT_CONFIRMED'].includes(action)) return 'done'
-  if (action === 'ISSUE_OPENED' || action === 'PIX_REVIEW' || action === 'STATUS_PAYMENT_REVIEW') return 'problem'
+  if (['ISSUE_OPENED', 'PIX_REVIEW', 'STATUS_PAYMENT_REVIEW', 'WHATSAPP_DELIVERY_FAILED', 'PAYMENT_CREATION_STUCK', 'CONTRACT_DECLINED'].includes(action)) return 'problem'
   if (['EXPIRED', 'CANCELLED', 'STATUS_CANCELLED', 'STATUS_EXPIRED'].includes(action)) return 'closed'
   return 'step'
 }
@@ -93,7 +104,7 @@ export const eventKinds = {
 } as const
 
 export function eventKind(action: string): keyof typeof eventKinds {
-  if (action === 'ISSUE_OPENED' || /REVIEW/.test(action)) return 'problem'
+  if (action === 'ISSUE_OPENED' || /REVIEW|FAILED|STUCK|DECLINED/.test(action)) return 'problem'
   if (/CANCEL|EXPIRE/.test(action)) return 'closed'
   if (action === 'STATUS_COMPLETED' || action === 'ISSUE_RESOLVED') return 'done'
   if (action.startsWith('CREATED') || /CONTRACT/.test(action)) return 'order'
@@ -103,7 +114,7 @@ export function eventKind(action: string): keyof typeof eventKinds {
 }
 
 const actorLabels: Record<string, string> = {
-  system: 'Sistema', customer: 'Cliente', inter: 'Banco Inter', asaas: 'Asaas', mock: 'Pagamento', whatsapp: 'WhatsApp', ai: 'Isa',
+  system: 'Sistema', sistema: 'Sistema', customer: 'Cliente', inter: 'Banco Inter', asaas: 'Asaas', mock: 'Pagamento', whatsapp: 'WhatsApp', ai: 'Isa',
 }
 
 /** Quem fez o passo: o backend grava códigos (system, customer, inter...) ou o e-mail de quem estava logado. */
