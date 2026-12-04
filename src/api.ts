@@ -300,6 +300,13 @@ export async function sendConversationAttachment(credentials: string, id: string
   }
   return response.json() as Promise<ConversationMessage>
 }
+/** Minutos do Retry-After (login travado por excesso de senhas erradas); sem o cabeçalho, "alguns minutos". */
+function retryMinutes(response: Response) {
+  const seconds = Number(response.headers.get('Retry-After'))
+  if (!Number.isFinite(seconds) || seconds <= 0) return 'alguns minutos'
+  const minutes = Math.max(1, Math.ceil(seconds / 60))
+  return minutes === 1 ? '1 minuto' : `${minutes} minutos`
+}
 export type AiKnowledge = {
   id: string
   question: string
@@ -479,6 +486,8 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
     const message =
       response.status === 401
         ? 'E-mail ou senha inválidos.'
+        : response.status === 429
+          ? `Muitas tentativas com senha errada. Por segurança, o acesso foi pausado: tente de novo em ${retryMinutes(response)}.`
         : response.status === 403
           ? (path === '/me' ? 'Senha correta, mas seu usuário está como "Começa do zero" e ainda não vê os dados. Peça a um administrador para mudar para "Vê todos os dados" em Perfil e equipe.' : 'Sua conta não tem acesso a esta locadora.')
           : response.status === 404
@@ -513,8 +522,8 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
                   : 'Já existe um cadastro igual nesta locadora.'
                 : 'Não foi possível concluir a operação. Tente novamente.'
     // O motivo escrito pelo backend (ex.: "A poltrona já está bloqueada em parte do período") explica melhor que a
-    // frase por código. Login (401) e acesso (403) mantêm os textos daqui, que dizem o que fazer.
-    const fromServer = response.status === 401 || response.status === 403 ? null : await serverMessage(response)
+    // frase por código. Login (401 e 429) e acesso (403) mantêm os textos daqui, que dizem o que fazer.
+    const fromServer = response.status === 401 || response.status === 403 || response.status === 429 ? null : await serverMessage(response)
     throw new ApiError(response.status, fromServer ?? message)
   }
   if (response.status === 204) return undefined as T
