@@ -48,6 +48,9 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
   // Só os aprendidos com a equipe no WhatsApp (para conferir o que a Isa aprendeu sozinha).
   const [onlyLearned, setOnlyLearned] = useState(false)
   const learnedCount = knowledge.filter(entry => entry.origin === 'STAFF_LEARNING').length
+  // Aprendido sozinho chega inativo: só entra nas respostas da Isa depois que um admin aprova.
+  const awaitingApproval = (entry: AiKnowledge) => entry.origin === 'STAFF_LEARNING' && !entry.active
+  const awaitingCount = knowledge.filter(awaitingApproval).length
   const visibleKnowledge = knowledge.filter(entry => (!onlyLearned || entry.origin === 'STAFF_LEARNING')
     && matches(`${entry.question} ${entry.answer}`, search))
   const visibleUnanswered = unanswered.filter(entry => matches(entry.question, search))
@@ -61,6 +64,14 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
   function openEditor(next: AiEditor) {
     setError('')
     setEditor(next)
+  }
+
+  async function approve(entry: AiKnowledge) {
+    setBusy(true)
+    setError('')
+    try { await onUpdateKnowledge(entry.id, { question: entry.question, answer: entry.answer, active: true }) }
+    catch (cause) { setError(getMessage(cause)) }
+    finally { setBusy(false) }
   }
 
   async function save(question: string, answer: string) {
@@ -186,7 +197,8 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
         {tab === 'knowledge' && learnedCount > 0 && <div className="ai-learned-filter">
           <button type="button" className={onlyLearned ? 'active' : ''} aria-pressed={onlyLearned} onClick={() => setOnlyLearned(value => !value)}>
             <Sparkles size={14} /> Aprendidos com a equipe <span>{learnedCount}</span></button>
-          <small>A Isa aprende sozinha com o que a equipe responde no WhatsApp. Confira e edite ou remova o que não estiver certo.</small>
+          {awaitingCount > 0 && <strong className="ai-awaiting-count">{awaitingCount} aguardando aprovação</strong>}
+          <small>A Isa sugere respostas a partir do que a equipe responde no WhatsApp. Elas só passam a valer depois que um admin confere e aprova.</small>
         </div>}
         {error && !editor && <div className="form-error ai-page-error" role="alert">{error}</div>}
         {tab === 'knowledge' && (knowledge.length === 0 ? (
@@ -201,12 +213,13 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
         ) : (
           <div className="ai-entry-list">
             {visibleKnowledge.map(entry => (
-              <article className="ai-entry" key={entry.id}>
+              <article className={`ai-entry${awaitingApproval(entry) ? ' ai-awaiting' : ''}`} key={entry.id}>
                 <div className="ai-entry-meta">
                   <span>PERGUNTA</span>
                   {entry.origin === 'STAFF_LEARNING' && <span className="ai-learned" title="A Isa aprendeu com a resposta da equipe no WhatsApp. Confira e edite ou remova se não estiver certo.">
                     <Sparkles size={12} /> Aprendido com a equipe</span>}
-                  <small>Atualizada em {dateLabel(entry.updatedAt)} · {entry.status === 'INDEXED' ? 'Disponível para a IA' : entry.status === 'FAILED' ? 'Falha na indexação' : 'Indexando'}</small>
+                  {awaitingApproval(entry) && <span className="ai-awaiting-badge">Aguardando aprovação</span>}
+                  <small>Atualizada em {dateLabel(entry.updatedAt)} · {!entry.active ? 'Fora das respostas da Isa' : entry.status === 'INDEXED' ? 'Disponível para a IA' : entry.status === 'FAILED' ? 'Falha na indexação' : 'Indexando'}</small>
                 </div>
                 <h3>{entry.question}</h3>
                 <p className="ai-entry-plain">{entry.answer}</p>
@@ -221,6 +234,9 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
                   }}
                   onRemove={() => void remove(entry)} />
                 <div className="ai-entry-actions">
+                  {awaitingApproval(entry) && <button type="button" className="button primary admin-only" disabled={busy} onClick={() => void approve(entry)}>
+                    <Check size={15} /> Aprovar
+                  </button>}
                   <button type="button" className="button secondary admin-only" disabled={busy} onClick={() => openEditor({ kind: 'knowledge', entry })}>
                     <Pencil size={15} /> Editar
                   </button>

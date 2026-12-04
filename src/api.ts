@@ -307,10 +307,12 @@ export type AiKnowledge = {
   status: 'PENDING' | 'PROCESSING' | 'INDEXED' | 'FAILED'
   /** STAFF_LEARNING: a Isa aprendeu sozinha com a resposta da equipe no WhatsApp. */
   origin?: 'MANUAL' | 'UNANSWERED_QUESTION' | 'STAFF_LEARNING' | string
+  /** false: fora das respostas da Isa. Aprendido com a equipe chega assim e só vale depois de aprovado. */
+  active: boolean
   createdAt: string
   updatedAt: string
 }
-export type AiKnowledgeInput = { question: string; answer: string }
+export type AiKnowledgeInput = { question: string; answer: string; active?: boolean }
 export type AiUnansweredQuestion = {
   id: string
   question: string
