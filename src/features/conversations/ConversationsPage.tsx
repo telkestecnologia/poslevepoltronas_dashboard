@@ -26,6 +26,13 @@ function timeLabel(iso: string) {
 type Props = { credentials: string; selectedId: string | null; onSelect: (id: string | null) => void }
 
 export function ConversationsPage({ credentials, selectedId, onSelect }: Props) {
+  /**
+   * Conversa aberta agora (a da URL). Toda resposta que chega depois de um await confere este valor antes de mexer na
+   * tela: sem isso, a busca atrasada da conversa anterior trocava a conversa aberta e a próxima mensagem do atendente ia
+   * para o cliente errado. Atualizado durante a renderização para valer já no mesmo instante da troca.
+   */
+  const openId = useRef(selectedId)
+  openId.current = selectedId
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [whatsApp, setWhatsApp] = useState<'OK' | 'NOT_CONFIGURED' | 'ERROR' | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -45,11 +52,13 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
   const [analysis, setAnalysis] = useState<{ data?: ConversationAnalysis; error?: string; loading: boolean }>({ loading: false })
   // Abrir o resumo pede a análise da IA (o backend guarda a última até chegar mensagem nova).
   function openSummary() {
-    if (!selected) return
+    const id = selectedId
+    if (!id || selected?.id !== id) return
     setSummaryOpen(true)
     setAnalysis(current => ({ ...current, loading: true, error: undefined }))
-    api.conversationAnalysis(credentials, selected.id).then(data => setAnalysis({ data, loading: false }),
-      failure => setAnalysis({ error: getMessage(failure), loading: false }))
+    // O resumo de uma conversa não aparece na tela de outra se o atendente trocar antes da IA responder.
+    api.conversationAnalysis(credentials, id).then(data => { if (openId.current === id) setAnalysis({ data, loading: false }) },
+      failure => { if (openId.current === id) setAnalysis({ error: getMessage(failure), loading: false }) })
   }
   const fileInput = useRef<HTMLInputElement>(null)
   const [voiceRecording, setVoiceRecording] = useState(false)
@@ -63,6 +72,10 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     setSelected(selectedId ? listRef.current.find(item => item.id === selectedId) ?? null : null)
     setMessages([])
     setDraft('')
+    // A mensagem citada, o resumo e a análise eram da conversa anterior: não podem seguir para a próxima.
+    setReplyTo(null)
+    setSummaryOpen(false)
+    setAnalysis({ loading: false })
     setChatError('')
     setChatMissing(false)
   }, [selectedId])
@@ -73,8 +86,13 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     .finally(() => setLoaded(true)), [credentials])
 
   const loadChat = useCallback((id: string) => Promise.all([api.conversation(credentials, id), api.conversationMessages(credentials, id)])
-    .then(([detail, list]) => { setSelected(detail); setMessages(list); setChatError('') },
+    .then(([detail, list]) => {
+      // Resposta de uma conversa que não é mais a aberta (o atendente trocou enquanto ela vinha): descarta.
+      if (openId.current !== id || detail.id !== id) return
+      setSelected(detail); setMessages(list); setChatError('')
+    },
       failure => {
+        if (openId.current !== id) return
         if (failure instanceof ApiError && failure.status === 404) {
           setChatMissing(true)
           setChatError('Esta conversa não está mais disponível.')
@@ -113,12 +131,14 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     const text = takingOver ? 'A Isa para de responder e você passa a atender. Se a cliente ficar 3 minutos esperando sua resposta, a conversa volta para a Isa.'
       : 'A Isa volta a responder este cliente sozinha.'
     if (!window.confirm(`${takingOver ? 'Assumir a conversa?' : 'Devolver para a Isa?'}\n\n${text}`)) return
+    if (openId.current !== item.id) return
     setBusy(true)
     try {
-      setSelected(await api.setConversationState(credentials, item.id, takingOver ? 'HUMAN' : 'AI'))
+      const updated = await api.setConversationState(credentials, item.id, takingOver ? 'HUMAN' : 'AI')
+      if (openId.current === item.id && updated.id === item.id) setSelected(updated)
       void loadList()
     } catch (failure) {
-      setChatError(getMessage(failure))
+      if (openId.current === item.id) setChatError(getMessage(failure))
     } finally {
       setBusy(false)
     }
@@ -126,17 +146,20 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
 
   // Anexo: foto, vídeo, PDF ou o áudio gravado; a mensagem digitada vai como legenda.
   async function sendFile(file: File | undefined) {
-    if (!file || !selected) return
+    // Sempre para a conversa da URL, e só quando é ela que está na tela.
+    const id = selectedId
+    if (!file || !id || selected?.id !== id) return
     setBusy(true)
     try {
-      const message = await sendConversationAttachment(credentials, selected.id, file, draft)
+      const message = await sendConversationAttachment(credentials, id, file, draft)
+      void loadList()
+      if (openId.current !== id) return
       setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message])
       setDraft('')
       setChatError('')
-      await loadChat(selected.id)
-      void loadList()
+      await loadChat(id)
     } catch (failure) {
-      setChatError(getMessage(failure))
+      if (openId.current === id) setChatError(getMessage(failure))
     } finally {
       setBusy(false)
       if (fileInput.current) fileInput.current.value = ''
@@ -146,27 +169,34 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
   async function send(event: React.FormEvent) {
     event.preventDefault()
     const typed = draft.trim()
-    if (!typed || !selected) return
-    // Resposta a uma mensagem escolhida: vai com a pergunta citada, como no WhatsApp (igual ao app).
-    const text = replyTo?.content ? `_“${quoteOf(replyTo.content)}”_\n\n${typed}` : typed
+    // Sempre para a conversa da URL, e só quando é ela que está na tela.
+    const id = selectedId
+    if (!typed || !id || selected?.id !== id) return
+    // Resposta a uma mensagem escolhida: vai com a pergunta citada, como no WhatsApp (igual ao app). Só cita se a
+    // mensagem escolhida for desta conversa.
+    const quoted = replyTo && messages.some(item => item.id === replyTo.id) ? replyTo : null
+    const text = quoted?.content ? `_“${quoteOf(quoted.content)}”_\n\n${typed}` : typed
     setBusy(true)
     try {
-      const message = await api.replyConversation(credentials, selected.id, text)
+      const message = await api.replyConversation(credentials, id, text)
+      void loadList()
+      if (openId.current !== id) return
       // A atualização automática pode ter trazido esta mensagem enquanto o envio respondia: não duplica.
       setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message])
       setDraft('')
       setReplyTo(null)
       setChatError('')
-      await loadChat(selected.id)
-      void loadList()
+      await loadChat(id)
     } catch (failure) {
-      setChatError(getMessage(failure))
+      if (openId.current === id) setChatError(getMessage(failure))
     } finally {
       setBusy(false)
     }
   }
 
   const state = selected ? conversationState(selected) : null
+  /** A conversa na tela é a da URL: só então dá para enviar. */
+  const ready = !!selected && selected.id === selectedId
   const windowClosed = selected?.channel === 'WHATSAPP' && selected.windowOpen === false
 
   return <>
@@ -301,15 +331,15 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                 onChange={event => void sendFile(event.target.files?.[0])} />
               {!voiceRecording && <>
                 <button type="button" className="wa-attach" aria-label="Enviar foto, vídeo ou PDF" title="Enviar foto, vídeo ou PDF"
-                  disabled={selected.state !== 'HUMAN' || busy || windowClosed} onClick={() => fileInput.current?.click()}><Paperclip size={18} /></button>
+                  disabled={!ready || selected.state !== 'HUMAN' || busy || windowClosed} onClick={() => fileInput.current?.click()}><Paperclip size={18} /></button>
                 <input value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} aria-label="Mensagem"
                   disabled={selected.state !== 'HUMAN'}
                   placeholder={selected.state === 'HUMAN' ? 'Mensagem' : '🔒 Bloqueado enquanto a Isa atende'} />
               </>}
               {/* Sem texto digitado, o botão é o microfone para gravar e enviar áudio, como no WhatsApp. */}
               {draft.trim() && !voiceRecording
-                ? <button type="submit" disabled={selected.state !== 'HUMAN' || busy} aria-label="Enviar mensagem"><Send size={18} /></button>
-                : <VoiceRecorder disabled={selected.state !== 'HUMAN' || busy || windowClosed} onRecordingChange={setVoiceRecording}
+                ? <button type="submit" disabled={!ready || selected.state !== 'HUMAN' || busy} aria-label="Enviar mensagem"><Send size={18} /></button>
+                : <VoiceRecorder disabled={!ready || selected.state !== 'HUMAN' || busy || windowClosed} onRecordingChange={setVoiceRecording}
                   onRecorded={file => void sendFile(file)} onError={setChatError} />}
             </form>
           </footer>
