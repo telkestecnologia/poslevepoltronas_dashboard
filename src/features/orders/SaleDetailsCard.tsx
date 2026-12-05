@@ -3,7 +3,8 @@ import { PenLine, Wallet } from 'lucide-react'
 import { api, type Order, type SaleDetails } from '../../api'
 import { currency } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
-import { toCents } from '../../utils/money'
+import { INVALID_MONEY, moneyOrZero } from '../../utils/money'
+import { MoneyPreview } from '../../components/MoneyPreview'
 import { customerRows, saleRows, useFicha } from './CustomerDetails'
 import './manual-order.css'
 
@@ -56,7 +57,7 @@ export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount
     <div className="sd-field"><span>Teve desconto?</span>
       <Pick value={value.discount} options={[[true, 'Sim'], [false, 'Não']]} onChange={choice => onChange({ discount: choice })} />
       {value.discount && <div className="sd-row">
-        <label className="sd-inline">Valor (R$)<input inputMode="decimal" value={discount} placeholder="0,00" onChange={event => onDiscount(event.target.value)} /></label>
+        <label className="sd-inline">Valor (R$)<input inputMode="decimal" value={discount} placeholder="0,00" onChange={event => onDiscount(event.target.value)} /><MoneyPreview value={discount} /></label>
         <label className="sd-inline sd-grow">Motivo<input maxLength={200} value={value.discountNote ?? ''} placeholder="Ex.: paciente da Dra. Emiliane (10%)"
           onChange={event => onChange({ discountNote: event.target.value })} /></label></div>}</div>
     <div className="sd-field"><span>Plano escolhido</span>
@@ -119,10 +120,12 @@ export function SaleDetailsEditor({ credentials, order, onDone }: { credentials:
   }, [credentials, order.id])
 
   async function save() {
+    const discountCents = moneyOrZero(discount)
+    if (draft.discount && discountCents === null) { setMessage(INVALID_MONEY); return }
     setBusy(true)
     setMessage('')
     try {
-      await api.saveSaleDetails(credentials, order.id, { ...draft, discountCents: draft.discount ? toCents(discount) : null })
+      await api.saveSaleDetails(credentials, order.id, { ...draft, discountCents: draft.discount ? discountCents ?? 0 : null })
       onDone()
     } catch (cause) {
       setMessage(getMessage(cause))

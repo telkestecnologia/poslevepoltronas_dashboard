@@ -3,18 +3,13 @@ import { ArrowRight, Plus, Store, X } from 'lucide-react'
 import { FormIntro } from '../../components/FormIntro'
 import type { Branch, BranchInput, Municipality } from '../../api'
 import { FORTALEZA_DISTRICTS } from './fortalezaDistricts'
+import { parseMoney } from '../../utils/money'
 
 type Area = { code: string; freight: string; free: boolean; districts: { name: string; freight: string; free?: boolean }[] }
 const reaisText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
 const plain = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim()
-/** "120" ou "120,50" em centavos; null se não for um valor válido. */
-function toCents(text: string) {
-  const input = text.trim()
-  if (!/^\d+(,\d{1,2})?$/.test(input)) return null
-  const [reais, centavos = ''] = input.split(',')
-  const cents = Number(reais) * 100 + Number(centavos.padEnd(2, '0'))
-  return Number.isSafeInteger(cents) && cents <= 2147483647 ? cents : null
-}
+/** Frete digitado em centavos pela regra única do painel (parseMoney); null se vazio ou ilegível. */
+const toCents = parseMoney
 
 /**
  * Cadastro da filial (nova) ou só das cidades, bairros e frete (editar, aberto pelo botão da página da filial).

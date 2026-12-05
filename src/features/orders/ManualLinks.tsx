@@ -5,7 +5,8 @@ import {
 } from '../../api'
 import { currency, paymentMethodLabels } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
-import { toCents, todayIso } from '../../utils/money'
+import { parseMoney, todayIso } from '../../utils/money'
+import { MoneyPreview } from '../../components/MoneyPreview'
 import { formatPhone } from '../../utils/phone'
 import { formatCpf } from './CustomerDetails'
 import './manual-links.css'
@@ -248,12 +249,13 @@ export function PaymentLinkPanel({ credentials, order, onPaid, allowLink = true 
 
     {mode === 'manual' && <div className="ml-manual">
       <label className="ml-field">Valor recebido (R$)<input inputMode="decimal" value={amount} placeholder={(missing / 100).toFixed(2).replace('.', ',')}
-        onChange={event => setAmount(event.target.value)} /></label>
+        onChange={event => setAmount(event.target.value)} /><MoneyPreview value={amount} /></label>
       <label className="ml-field">Forma<select value={method} onChange={event => setMethod(event.target.value as PaymentMethod)}>
         {Object.entries(paymentMethodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label className="ml-field">Pago em<input type="date" value={paidOn} max={todayIso()} onChange={event => setPaidOn(event.target.value)} /></label>
-      <button type="button" className="button primary" disabled={busy} onClick={() => void run(() =>
-        api.addOrderPayment(credentials, order.id, { amountCents: amount ? toCents(amount) : missing, method, paidOn }))}>
+      <button type="button" className="button primary" disabled={busy || (amount.trim() !== '' && !parseMoney(amount))}
+        onClick={() => void run(() =>
+        api.addOrderPayment(credentials, order.id, { amountCents: amount.trim() ? parseMoney(amount) ?? 0 : missing, method, paidOn }))}>
         <Check size={16} /> {busy ? 'Salvando...' : 'Registrar pagamento'}</button>
       <p className="ml-help">Fica no Financeiro com a tag “Pagamento registrado manualmente”.</p>
     </div>}

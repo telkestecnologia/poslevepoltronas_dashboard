@@ -7,18 +7,15 @@ import banner from '../../assets/precos-pagamentos.webp'
 import { PriceRuler, planTone } from './PriceRuler'
 import './payments.css'
 import { announceSaved } from '../../components/SavedToast'
+import { parseMoney } from '../../utils/money'
+import { MoneyPreview } from '../../components/MoneyPreview'
 
 /** Até 12x na fatura do Asaas (o mesmo limite do backend); parcelado tem os acréscimos da maquininha. */
 const MAX_INSTALLMENTS = 12
 const MAX_DAYS = 90
 
-/** "70,00" ⇄ 7000 centavos. Aceita "70", "70,5", "1.200,00". */
-function toCents(text: string) {
-  const clean = text.replace(/[^\d,]/g, '')
-  if (!clean) return NaN
-  const [reais, centavos = ''] = clean.split(',')
-  return Number(reais || '0') * 100 + Number(centavos.padEnd(2, '0').slice(0, 2))
-}
+/** Valor digitado → centavos pela regra única do painel (parseMoney); NaN se vazio ou ilegível (pricingError recusa). */
+const toCents = (text: string) => parseMoney(text) ?? NaN
 const toText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
 
 type PlanForm = Omit<PricingPlan, 'priceCents' | 'days'> & { price: string; days: string }
@@ -209,6 +206,7 @@ export function PaymentsPricingPage({ credentials }: { credentials: string }) {
             <input inputMode="decimal" value={daily} disabled={pricingBusy} required
               onChange={event => { setDaily(event.target.value); setPricingNote(null) }}
               onBlur={() => { const cents = toCents(daily); if (Number.isFinite(cents)) setDaily(toText(cents)) }} />
+            <MoneyPreview value={daily} />
           </label>
           <label className="pay-field">
             <span>Período mínimo (dias)</span>

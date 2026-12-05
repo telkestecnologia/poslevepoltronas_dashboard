@@ -1,0 +1,12 @@
+.money-preview {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+
+.money-preview.invalid {
+  color: var(--coral);
+  font-weight: 500;
+}

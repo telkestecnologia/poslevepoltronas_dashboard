@@ -11,7 +11,8 @@ import { ContractLinkPanel, PaymentLinkPanel } from './ManualLinks'
 import { currency, dateLabel, manualReasonLabels, paymentMethodLabels } from '../../data/orders'
 import { branchLabel, onlyOfficialBranches } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
-import { toCents, todayIso } from '../../utils/money'
+import { INVALID_MONEY, moneyOrZero, todayIso } from '../../utils/money'
+import { MoneyPreview } from '../../components/MoneyPreview'
 import { formatPhone } from '../../utils/phone'
 import { toJpeg } from './OrderEvidencePanel'
 import { EMPTY_SALE, SaleDetailsFields, usePlanNames } from './SaleDetailsCard'
@@ -196,8 +197,15 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       .sort((a, b) => a.code.localeCompare(b.code, 'pt-BR', { numeric: true })) : []
   const chairId = available?.list.some(chair => chair.id === chairChoice) ? chairChoice : available?.list[0]?.id ?? ''
   const chair = available?.list.find(item => item.id === chairId)
-  const totalCents = toCents(rental) + toCents(freight)
-  const paidCents = paidState === 'ALL' ? totalCents : paidState === 'PART' ? toCents(partial) : 0
+  const rentalCents = moneyOrZero(rental)
+  const freightCents = moneyOrZero(freight)
+  const partialCents = moneyOrZero(partial)
+  const discountCents = moneyOrZero(saleDiscount)
+  // Algum valor preenchido que não dá para ler (ex.: "70,505"): trava a etapa Valores em vez de gravar errado.
+  const invalidMoney = rentalCents === null || freightCents === null || (paidState === 'PART' && partialCents === null)
+    || (sale.discount === true && discountCents === null)
+  const totalCents = (rentalCents ?? 0) + (freightCents ?? 0)
+  const paidCents = paidState === 'ALL' ? totalCents : paidState === 'PART' ? partialCents ?? 0 : 0
   const digits = phone.replace(/\D/g, '')
   const index = STEPS.findIndex(item => item.key === step)
 
@@ -215,7 +223,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       case 'period': return delivered === null ? 'Diga se a poltrona já foi entregue.'
         : !start || !end ? 'Informe o dia da entrega e o da retirada.' : end < start ? 'A retirada precisa ser depois da entrega.'
           : !chairId ? 'Nenhuma poltrona livre nesse período. Mude as datas.' : ''
-      case 'values': return totalCents <= 0 ? 'Informe o valor do aluguel ou do frete.' : !paidState ? 'Diga se a cliente já pagou.'
+      case 'values': return invalidMoney ? INVALID_MONEY : totalCents <= 0 ? 'Informe o valor do aluguel ou do frete.' : !paidState ? 'Diga se a cliente já pagou.'
         : paidState === 'PART' && (paidCents <= 0 || paidCents >= totalCents) ? 'Informe quanto a cliente já pagou (menos que o total).' : ''
       case 'contract': return order?.status === 'PENDING_CONTRACT'
         ? 'Envie o contrato para a cliente assinar ou anexe o contrato assinado. Se precisar sair, o pedido continua de onde parou na tela dele.' : ''
@@ -272,7 +280,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         street: street.trim(), number: number.trim() || undefined, complement: complement.trim() || undefined,
         district: district.trim(), municipalityCode: cityCode, branchId, chairId, start, end,
         deliveryTime: deliveryTime || undefined, pickupTime: pickupTime || undefined,
-        rentalCents: toCents(rental), freightCents: toCents(freight), status: delivered ? 'IN_USE' : 'DELIVERY_PENDING',
+        rentalCents: rentalCents ?? 0, freightCents: freightCents ?? 0, status: delivered ? 'IN_USE' : 'DELIVERY_PENDING',
         internalNote: note.trim() || undefined, reason: reason as ManualReason,
         initialPayment: paidCents > 0 ? { amountCents: paidCents, method, paidOn } : undefined,
         awaitContract: !delivered,
@@ -286,7 +294,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       }
       if (JSON.stringify(sale) !== JSON.stringify(EMPTY_SALE)) {
         setSaving('Salvando os detalhes da venda...')
-        await api.saveSaleDetails(credentials, created.id, { ...sale, discountCents: sale.discount ? toCents(saleDiscount) : null })
+        await api.saveSaleDetails(credentials, created.id, { ...sale, discountCents: sale.discount ? discountCents ?? 0 : null })
       }
       go('contract')
     } catch (cause) {
@@ -433,8 +441,8 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       {step === 'values' && <Panel icon={Wallet} title="Valores"
         why="Estes valores vão no contrato. Ao continuar, o pedido é salvo e a poltrona fica reservada; depois vêm o contrato e o pagamento.">
         <div className="mw-grid">
-          <label>Aluguel (R$)<input inputMode="decimal" value={rental} onChange={event => setRental(event.target.value)} placeholder="0,00" /></label>
-          <label>Frete (R$)<input inputMode="decimal" value={freight} onChange={event => setFreight(event.target.value)} placeholder="0,00" /></label>
+          <label>Aluguel (R$)<input inputMode="decimal" value={rental} onChange={event => setRental(event.target.value)} placeholder="0,00" /><MoneyPreview value={rental} /></label>
+          <label>Frete (R$)<input inputMode="decimal" value={freight} onChange={event => setFreight(event.target.value)} placeholder="0,00" /><MoneyPreview value={freight} /></label>
         </div>
         <p className="mw-total">Total do pedido <strong>{currency(totalCents)}</strong></p>
         <p className="mw-question">A cliente já pagou alguma parte?</p>
@@ -445,7 +453,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
             text={delivered ? 'A equipe lança quando ela pagar.' : 'Na etapa Pagamento você envia o link (Pix ou cartão).'} />
         </div>
         {(paidState === 'ALL' || paidState === 'PART') && <div className="mw-grid">
-          {paidState === 'PART' && <label>Quanto já pagou (R$)<input inputMode="decimal" value={partial} onChange={event => setPartial(event.target.value)} placeholder="0,00" /></label>}
+          {paidState === 'PART' && <label>Quanto já pagou (R$)<input inputMode="decimal" value={partial} onChange={event => setPartial(event.target.value)} placeholder="0,00" /><MoneyPreview value={partial} /></label>}
           <label>Forma<select value={method} onChange={event => setMethod(event.target.value as PaymentMethod)}>
             {Object.entries(paymentMethodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>Pago em<input type="date" value={paidOn} max={todayIso()} onChange={event => setPaidOn(event.target.value)} /></label>
@@ -497,7 +505,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           <Row label="Cliente" value={`${name.trim() || '—'} • ${phone || 'sem WhatsApp'}`} />
           <Row label="Endereço" value={`${[street, number || 's/n', complement, district].filter(Boolean).join(', ')} • ${city?.name ?? ''}${branch ? ` (${branchLabel(branch.name)})` : ''}`} />
           {customerRows(customer).map(([label, value]) => <Row key={label} label={label} value={value} />)}
-          {saleRows({ ...sale, discountCents: sale.discount ? toCents(saleDiscount) : null }).map(([label, value]) => <Row key={label} label={label} value={value} />)}
+          {saleRows({ ...sale, discountCents: sale.discount ? discountCents ?? 0 : null }).map(([label, value]) => <Row key={label} label={label} value={value} />)}
           <Row label="Período" value={start && end ? `${dateLabel(start)} a ${dateLabel(end)} • ${delivered ? 'já está com a cliente' : 'ainda vai receber'}` : '—'} />
           <Row label="Poltrona" value={chair ? `${chair.code}${chair.model ? ` • ${chair.model}` : ''}` : '—'} />
           <Row label="Valores" value={`${currency(totalCents)} • ${paidState === 'ALL' ? 'quitado' : paidState === 'PART' ? `pago ${currency(paidCents)}, falta ${currency(totalCents - paidCents)}` : 'ainda não pagou'}`} />

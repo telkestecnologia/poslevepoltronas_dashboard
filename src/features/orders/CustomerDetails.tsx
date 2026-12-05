@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type CustomerDetails, type Order, type SaleDetails } from '../../api'
 import { getMessage } from '../../utils/errors'
-import { toCents } from '../../utils/money'
+import { INVALID_MONEY, moneyOrZero } from '../../utils/money'
 import { brazilPhoneDigits, formatPhone } from '../../utils/phone'
 import { centsText, EMPTY_SALE, SaleDetailsFields, summaryRows, usePlanNames } from './SaleDetailsCard'
 import './manual-order.css'
@@ -121,6 +121,8 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
     if (name.trim().length < 3) { setMessage('Informe o nome completo da cliente.'); return }
     if (digits.length !== 10 && digits.length !== 11) { setMessage('Informe o WhatsApp com DDD.'); return }
     if (!address.trim()) { setMessage('Informe o endereço de entrega.'); return }
+    const discountCents = moneyOrZero(discount)
+    if (sale.discount && discountCents === null) { setMessage(INVALID_MONEY); return }
     setBusy(true)
     setMessage('')
     try {
@@ -128,7 +130,7 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
         && address.trim() === order.address && cep.replace(/\D/g, '') === (order.postalCode ?? '').replace(/\D/g, '')
       if (!sameCustomer) await api.updateOrderCustomer(credentials, order.id, { customerName: name.trim(), customerPhone: digits, address: address.trim(), cep })
       await api.saveCustomerDetails(credentials, order.id, customer)
-      await api.saveSaleDetails(credentials, order.id, { ...sale, discountCents: sale.discount ? toCents(discount) : null })
+      await api.saveSaleDetails(credentials, order.id, { ...sale, discountCents: sale.discount ? discountCents ?? 0 : null })
       onDone()
     } catch (cause) {
       setMessage(getMessage(cause))

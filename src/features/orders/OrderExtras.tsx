@@ -3,7 +3,8 @@ import { Armchair, FileSignature, StickyNote, Trash2, Wallet } from 'lucide-reac
 import { api, uploadOrderContractFile, type Chair, type ChairSwapOption, type ContractFile, type Order, type PaymentMethod } from '../../api'
 import { getMessage } from '../../utils/errors'
 import { balanceCents, currency, dateLabel, manualTagText, paymentAlert, paymentMethodLabels } from '../../data/orders'
-import { toCents, todayIso } from '../../utils/money'
+import { parseMoney, todayIso } from '../../utils/money'
+import { MoneyPreview } from '../../components/MoneyPreview'
 import './manual-order.css'
 
 type Perform = (operation: () => Promise<Order>, message: string, after?: () => void) => Promise<void>
@@ -58,7 +59,8 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
   const cancelled = order.status === 'CANCELLED'
 
   function register() {
-    const cents = toCents(amount)
+    const cents = parseMoney(amount)
+    if (!cents) return // o botão Lançar já fica desabilitado sem um valor válido
     void perform(() => api.addOrderPayment(credentials, order.id, { amountCents: cents, method, paidOn, note: note.trim() || undefined }),
       cents >= due ? 'Pagamento lançado. Pedido quitado.' : `Pagamento lançado. Falta ${currency(due - cents)}.`,
       () => { setOpen(false); setAmount(''); setNote('') })
@@ -92,7 +94,7 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
     {payments.length === 0 && !open && <p className="order-muted">Nenhum pagamento lançado.</p>}
     {open && <form className="od-pay-form" onSubmit={event => { event.preventDefault(); register() }}>
       <div className="od-pay-row">
-        <label>Valor (R$)<input inputMode="decimal" required value={amount} autoFocus onChange={event => setAmount(event.target.value)} /></label>
+        <label>Valor (R$)<input inputMode="decimal" required value={amount} autoFocus onChange={event => setAmount(event.target.value)} /><MoneyPreview value={amount} /></label>
         <label>Forma<select value={method} onChange={event => setMethod(event.target.value as PaymentMethod)}>
           {Object.entries(paymentMethodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </div>
@@ -103,7 +105,7 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
       </div>
       <div className="od-actions">
         <button type="button" className="button secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
-        <button className="button primary" disabled={busy || toCents(amount) <= 0}>Lançar</button>
+        <button className="button primary" disabled={busy || !parseMoney(amount)}>Lançar</button>
       </div>
     </form>}
   </section>

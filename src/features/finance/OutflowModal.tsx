@@ -5,6 +5,8 @@ import { api, type Branch } from '../../api'
 import { branchLabel } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
 import { announceSaved } from '../../components/SavedToast'
+import { MoneyPreview } from '../../components/MoneyPreview'
+import { INVALID_MONEY, parseMoney } from '../../utils/money'
 
 export const OUTFLOW_CATEGORIES = [
   ['MANUTENCAO', 'Manutenção'], ['COMBUSTIVEL', 'Combustível'], ['FRETE', 'Frete e entrega'], ['SALARIOS', 'Salários'],
@@ -36,14 +38,6 @@ const ALL = '__todas__'
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const todayIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' })
 
-/** "70,00" → 7000 centavos. Aceita "70", "70,5", "1.200,00". */
-function toCents(text: string) {
-  const clean = text.replace(/[^\d,]/g, '')
-  if (!clean) return 0
-  const [reais, centavos = ''] = clean.split(',')
-  return Number(reais || '0') * 100 + Number(centavos.padEnd(2, '0').slice(0, 2))
-}
-
 /**
  * Registrar saída (igual ao app): valor, com o quê, descrição, filial, meio e dia. Com kind="INFLOW", o mesmo formulário
  * registra uma entrada (aluguel manual, aporte financeiro...). defaultBranchId: a filial escolhida no Financeiro já vem marcada.
@@ -63,11 +57,12 @@ export function OutflowModal({ credentials, branches, onClose, onSaved, kind = '
   const [description, setDescription] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const cents = toCents(amount)
+  const cents = parseMoney(amount)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (cents <= 0) { setError(inflow ? 'Informe quanto entrou.' : 'Informe quanto saiu.'); return }
+    if (cents === null && amount.trim()) { setError(INVALID_MONEY); return }
+    if (!cents) { setError(inflow ? 'Informe quanto entrou.' : 'Informe quanto saiu.'); return }
     if (!branchId) { setError('Escolha a filial.'); return }
     setSaving(true)
     setError('')
@@ -95,7 +90,7 @@ export function OutflowModal({ credentials, branches, onClose, onSaved, kind = '
           : <FormIntro icon={<ArrowDownCircle size={24} />} title="O que saiu do caixa?">
             Anote o valor e com o que foi gasto. Entra nas Saídas do Financeiro na hora.</FormIntro>}
         <label>{inflow ? 'Quanto entrou (R$)' : 'Quanto saiu (R$)'}<input className={`outflow-amount${inflow ? ' inflow-amount' : ''}`} inputMode="decimal" value={amount} required autoFocus
-          onChange={event => setAmount(event.target.value)} placeholder="0,00" /></label>
+          onChange={event => setAmount(event.target.value)} placeholder="0,00" /><MoneyPreview value={amount} /></label>
         <fieldset className="outflow-chips"><legend>{inflow ? 'De onde veio' : 'Com o quê'}</legend>
           {categories.map(([value, label]) => <button type="button" key={value} aria-pressed={category === value}
             className={category === value ? 'selected' : ''} onClick={() => setCategory(value)}>{label}</button>)}
@@ -107,7 +102,7 @@ export function OutflowModal({ credentials, branches, onClose, onSaved, kind = '
           {branches.length > 1 && <option value={ALL}>Todas as filiais</option>}
           {branches.map(branch => <option key={branch.id} value={branch.id}>{branchLabel(branch.name)}</option>)}
         </select></label>
-        {branchId === ALL && cents > 0 && <small className="field-help">
+        {branchId === ALL && cents !== null && cents > 0 && <small className="field-help">
           Dividido igualmente: {money.format(Math.floor(cents / branches.length) / 100)} para cada uma das {branches.length} filiais.</small>}
         <fieldset className="outflow-chips"><legend>Como foi pago</legend>
           {METHODS.map(([value, label]) => <button type="button" key={value} aria-pressed={method === value}
@@ -117,7 +112,7 @@ export function OutflowModal({ credentials, branches, onClose, onSaved, kind = '
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose} disabled={saving}>Cancelar</button>
           <button type="submit" className="button primary" disabled={saving}>
-            {saving ? 'Salvando...' : cents > 0 ? `Registrar ${noun} de ${money.format(cents / 100)}` : `Registrar ${noun}`} <ArrowRight size={17} />
+            {saving ? 'Salvando...' : cents !== null && cents > 0 ? `Registrar ${noun} de ${money.format(cents / 100)}` : `Registrar ${noun}`} <ArrowRight size={17} />
           </button></div>
       </form>
     </section>
