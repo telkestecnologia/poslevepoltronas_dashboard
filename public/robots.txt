@@ -1,0 +1,3 @@
+# Painel interno da Pós Leve: nada aqui deve ser indexado.
+User-agent: *
+Disallow: /
