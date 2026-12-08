@@ -306,7 +306,9 @@ export function FinancePage({ credentials }: { credentials: string }) {
         </section>
       </div>
 
-      <AnticipationPanel credentials={credentials} />
+      <AnticipationPanel credentials={credentials} branchId={branchId}
+        branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
+        onBranchChange={id => { setBranchId(id); setPage(0) }} />
 
       <section className="panel finance-statement" aria-labelledby="finance-statement-title">
         <div className="finance-panel-heading"><div><span className="eyebrow">EXTRATO</span>
