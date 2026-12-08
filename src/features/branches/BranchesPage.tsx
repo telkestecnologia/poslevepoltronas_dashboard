@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Armchair, CheckCircle2, ChevronRight, MapPin, Plus, Search, Wrench } from 'lucide-react'
 import { api, type Branch, type BranchInput, type BranchMunicipality, type Chair, type Municipality } from '../../api'
 import { BranchModal } from './BranchModal'
+import { BranchAsaasCard } from './BranchAsaasCard'
 import { FORTALEZA_DISTRICTS } from './fortalezaDistricts'
 import { EmptyState } from '../../components/common'
 import { branchLabel, branchNumber, chairName, cityRegions } from '../../utils/branches'
@@ -64,6 +65,8 @@ export function BranchesPage({ branches, activeCounts, onNewBranch, credentials,
         <h2>Cidades atendidas</h2>
         <BranchCities branch={entered} />
       </section>
+      {/* Conta Asaas da filial: onde caem o Pix e o cartão dos pedidos dela. */}
+      <BranchAsaasCard credentials={credentials} branchId={entered.id} branchName={branchLabel(entered.name)} />
       {/* Editar cidades, bairros e frete logo abaixo, num bloco que abre e fecha (como antes). */}
       <section className="panel branch-section">
         <BranchModal key={`${entered.id}:${entered.active}:${JSON.stringify(entered.municipalities)}`} inline modal={{ kind: 'editBranch', branch: entered }}

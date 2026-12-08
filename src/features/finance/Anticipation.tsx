@@ -145,8 +145,8 @@ export function OrderAnticipationCard({ credentials, orderId }: { credentials: s
 }
 
 /** Confirmação antes de ligar ou desligar a antecipação automática do cartão na conta Asaas. */
-function AutomaticModal({ credentials, enable, onClose, onDone }: {
-  credentials: string; enable: boolean; onClose: () => void; onDone: (enabled: boolean) => void
+function AutomaticModal({ credentials, branchId, branchName, enable, onClose, onDone }: {
+  credentials: string; branchId: string; branchName: string; enable: boolean; onClose: () => void; onDone: (enabled: boolean) => void
 }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -157,7 +157,7 @@ function AutomaticModal({ credentials, enable, onClose, onDone }: {
     setSaving(true)
     setError('')
     try {
-      const saved = await api.setAutomaticAnticipation(credentials, enable)
+      const saved = await api.setAutomaticAnticipation(credentials, branchId, enable)
       announceSaved(saved.enabled ? 'Antecipação automática ligada.' : 'Antecipação automática desligada.')
       onDone(saved.enabled)
     } catch (err) {
@@ -181,7 +181,7 @@ function AutomaticModal({ credentials, enable, onClose, onDone }: {
           <li>O que já está sendo antecipado continua; nada é cancelado.</li>
           <li>O acréscimo do parcelado deixa de incluir a taxa de antecipação. Antecipar pelo botão passa a ter a taxa descontada do valor da loja.</li>
         </ul>}
-        <p className="ant-note">Muda a configuração da conta inteira no Asaas, para todas as filiais.</p>
+        <p className="ant-note">Muda a configuração da conta Asaas de {branchName}. Se outra filial usa a mesma conta, ela muda junto.</p>
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="modal-actions">
           <button type="button" className="button secondary" onClick={onClose} disabled={saving}>Cancelar</button>
@@ -193,8 +193,14 @@ function AutomaticModal({ credentials, enable, onClose, onDone }: {
   </div>
 }
 
-/** Seção do Financeiro (só administrador): limite, recebíveis do cartão a cair e antecipações pedidas. */
-export function AnticipationPanel({ credentials }: { credentials: string }) {
+/**
+ * Seção do Financeiro (só administrador): limite, recebíveis do cartão a cair e antecipações pedidas, da conta Asaas
+ * da filial escolhida no Financeiro (cada filial recebe na própria conta).
+ */
+export function AnticipationPanel({ credentials, branchId, branches, onBranchChange }: {
+  credentials: string; branchId: string; branches: { id: string; label: string }[]; onBranchChange: (branchId: string) => void
+}) {
+  const branchName = branches.find(branch => branch.id === branchId)?.label ?? ''
   const [data, setData] = useState<AnticipationOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -207,28 +213,38 @@ export function AnticipationPanel({ credentials }: { credentials: string }) {
   const latest = useRef(0)
   const load = useCallback(() => {
     const call = ++latest.current
-    setLoading(true)
+    setData(null)
     setError('')
-    api.anticipations(credentials).then(result => { if (call === latest.current) setData(result) }).catch(err => {
+    if (!branchId) { setLoading(false); return }
+    setLoading(true)
+    api.anticipations(credentials, branchId).then(result => { if (call === latest.current) setData(result) }).catch(err => {
       if (call !== latest.current) return
       if (err instanceof ApiError && err.status === 403) setForbidden(true)
       else setError(getMessage(err))
     }).finally(() => { if (call === latest.current) setLoading(false) })
-  }, [credentials])
+  }, [credentials, branchId])
   useEffect(load, [load])
 
-  if (forbidden || (data && !data.available)) return null
+  if (forbidden) return null
   const anticipable = data?.receivables.filter(item => item.anticipable) ?? []
   // Líquido das taxas do cartão: é o valor que o Asaas antecipa (o mesmo do card no pedido).
   const totalCents = anticipable.reduce((sum, item) => sum + item.netCents, 0)
   return <section className="panel ant-panel admin-only" aria-labelledby="ant-panel-title">
     <div className="finance-panel-heading"><div><span className="eyebrow">CARTÃO • ASAAS{data?.sandbox ? ' (TESTE)' : ''}</span>
       <h2 id="ant-panel-title">Recebíveis a antecipar</h2></div>
-      <button type="button" className="finance-date-icon" onClick={load} disabled={loading} title="Atualizar" aria-label="Atualizar recebíveis">
-        <RefreshCw size={18} /></button></div>
+      <div className="ant-head-tools"><label className="ant-branch"><span className="sr-only">Filial da conta Asaas</span>
+        <select value={branchId} onChange={event => onBranchChange(event.target.value)}>
+          <option value="">Escolha a filial</option>
+          {branches.map(branch => <option value={branch.id} key={branch.id}>{branch.label}</option>)}
+        </select></label>
+      {branchId && <button type="button" className="finance-date-icon" onClick={load} disabled={loading} title="Atualizar" aria-label="Atualizar recebíveis">
+        <RefreshCw size={18} /></button>}</div></div>
+    {!branchId && <p className="order-muted">Cada filial recebe na própria conta Asaas. Escolha a filial para ver os recebíveis do cartão dela.</p>}
+    {data && !data.available && <p className="order-muted">Esta filial não tem conta Asaas conectada.{' '}
+      <button type="button" className="ant-inline-link" onClick={() => go('/filiais')}>Conectar em Filiais</button></p>}
     {error && <div className="form-error" role="alert">{error}</div>}
     {!data && loading && <p className="order-muted" role="status">Consultando o Asaas...</p>}
-    {data && <>
+    {data?.available && <>
       <div className="ant-summary">
         <div><span>A cair no cartão</span><strong>{currency(totalCents)}</strong><small>{anticipable.length} pedido(s) que dá para antecipar</small></div>
         <div><span>Limite disponível</span><strong>{data.limitAvailableCents < 0 ? '—' : currency(data.limitAvailableCents)}</strong>
@@ -265,7 +281,7 @@ export function AnticipationPanel({ credentials }: { credentials: string }) {
     </>}
     {selected && <AnticipationModal credentials={credentials} receivable={selected} onClose={() => setSelected(null)}
       onDone={() => { setSelected(null); load() }} />}
-    {confirmAuto !== null && <AutomaticModal credentials={credentials} enable={confirmAuto} onClose={() => setConfirmAuto(null)}
+    {confirmAuto !== null && <AutomaticModal credentials={credentials} branchId={branchId} branchName={branchName} enable={confirmAuto} onClose={() => setConfirmAuto(null)}
       onDone={enabled => {
         // Mostra na hora o que o Asaas gravou; a lista recarrega por trás (resposta antiga é descartada em load).
         setConfirmAuto(null)

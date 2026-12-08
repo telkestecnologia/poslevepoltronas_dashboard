@@ -411,6 +411,14 @@ export type Anticipation = {
   denialObservation: string | null; requestedBy: string | null; requestedAt: string
 }
 /** limitAvailableCents/limitTotalCents = -1 quando o Asaas não informou o limite. */
+/**
+ * Conta Asaas da filial no painel: a chave nunca volta, só a situação. available: o servidor pode guardar chaves.
+ * environment: sandbox ou production. documentEnding: últimos 4 dígitos do CPF/CNPJ. shared: outra filial usa a mesma conta.
+ */
+export type AsaasAccountView = {
+  available: boolean; connected: boolean; environment: string | null; accountName: string | null
+  documentEnding: string | null; connectedAt: string | null; connectedByName: string | null; shared: boolean
+}
 export type AnticipationOverview = {
   available: boolean; sandbox: boolean; automatic: boolean; limitAvailableCents: number; limitTotalCents: number
   receivables: CardReceivable[]; requests: Anticipation[]
@@ -486,6 +494,8 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
     const message =
       response.status === 401
         ? 'E-mail ou senha inválidos.'
+        : response.status === 429 && path.endsWith('/asaas-account')
+          ? 'Muitas tentativas de conectar a conta Asaas. Espere alguns minutos e tente de novo.'
         : response.status === 429
           ? `Muitas tentativas com senha errada. Por segurança, o acesso foi pausado: tente de novo em ${retryMinutes(response)}.`
         : response.status === 403
@@ -523,7 +533,9 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
                 : 'Não foi possível concluir a operação. Tente novamente.'
     // O motivo escrito pelo backend (ex.: "A poltrona já está bloqueada em parte do período") explica melhor que a
     // frase por código. Login (401 e 429) e acesso (403) mantêm os textos daqui, que dizem o que fazer.
-    const fromServer = response.status === 401 || response.status === 403 || response.status === 429 ? null : await serverMessage(response)
+    // A conta Asaas da filial usa o motivo do backend também no 429 (limite de tentativas ou o Asaas pedindo para esperar).
+    const fromServer = response.status === 401 || response.status === 403 || (response.status === 429 && !path.endsWith('/asaas-account'))
+      ? null : await serverMessage(response)
     throw new ApiError(response.status, fromServer ?? message)
   }
   if (response.status === 204) return undefined as T
@@ -583,10 +595,21 @@ export const api = {
     request<RentalOverview>(credentials, `/overview/rentals?date=${encodeURIComponent(date)}`),
   overviewRevenue: (credentials: string, period: RevenuePeriod) =>
     request<RevenueOverview>(credentials, `/overview/revenue?period=${period}`),
-  anticipations: (credentials: string) => request<AnticipationOverview>(credentials, '/anticipations'),
-  /** Liga ou desliga a antecipação automática do cartão na conta Asaas; devolve o que o Asaas gravou. */
-  setAutomaticAnticipation: (credentials: string, enabled: boolean) =>
-    request<{ enabled: boolean }>(credentials, '/anticipations/automatic', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  /** Recebíveis do cartão e antecipações da conta Asaas da filial. */
+  anticipations: (credentials: string, branchId: string) =>
+    request<AnticipationOverview>(credentials, `/anticipations?branchId=${encodeURIComponent(branchId)}`),
+  /** Liga ou desliga a antecipação automática do cartão na conta Asaas da filial; devolve o que o Asaas gravou. */
+  setAutomaticAnticipation: (credentials: string, branchId: string, enabled: boolean) =>
+    request<{ enabled: boolean }>(credentials, `/anticipations/automatic?branchId=${encodeURIComponent(branchId)}`,
+      { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  asaasAccount: (credentials: string, branchId: string) =>
+    request<AsaasAccountView>(credentials, `/branches/${encodeURIComponent(branchId)}/asaas-account`),
+  /** Confere a chave no Asaas e liga a conta à filial (troca a anterior, se houver). */
+  connectAsaasAccount: (credentials: string, branchId: string, apiKey: string) =>
+    request<AsaasAccountView>(credentials, `/branches/${encodeURIComponent(branchId)}/asaas-account`,
+      { method: 'PUT', body: JSON.stringify({ apiKey }) }),
+  disconnectAsaasAccount: (credentials: string, branchId: string) =>
+    request<AsaasAccountView>(credentials, `/branches/${encodeURIComponent(branchId)}/asaas-account`, { method: 'DELETE' }),
   orderAnticipation: (credentials: string, orderId: string) =>
     request<OrderAnticipation>(credentials, `/anticipations/orders/${encodeURIComponent(orderId)}`),
   simulateAnticipation: (credentials: string, orderId: string) =>

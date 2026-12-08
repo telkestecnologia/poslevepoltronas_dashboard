@@ -1,0 +1,17 @@
+/* Recebimentos (Asaas) na página da filial. */
+.branch-asaas-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.branch-asaas-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.branch-asaas-tag.ok { background: #e3f4ec; color: #1d7a4f; }
+.branch-asaas-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0; }
+.branch-asaas-info div { padding: 10px 14px; border-radius: 12px; background: #eaf6f6; }
+.branch-asaas-info dt { color: var(--muted); font-size: 12px; }
+.branch-asaas-info dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.branch-asaas-warning { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fff6e0; color: #7a5a00; }
+.branch-asaas-warning svg { flex: none; margin-top: 2px; }
+.branch-asaas-warning p { margin: 4px 0 0; }
+.branch-asaas-note { margin: 0; color: var(--muted); font-size: 14px; }
+.branch-asaas-form { display: grid; gap: 8px; max-width: 520px; }
+.branch-asaas-form label { font-weight: 700; }
+.branch-asaas-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.branch-asaas-actions .button { display: inline-flex; align-items: center; gap: 6px; }
+.branch-asaas-danger { color: #b3412f; }

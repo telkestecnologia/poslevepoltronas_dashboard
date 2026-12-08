@@ -66,3 +66,6 @@
   .ant-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .ant-list li > :last-child { grid-column: 1 / -1; justify-self: start; }
 }
+.ant-inline-link { padding: 0; border: 0; background: none; color: var(--teal-dark); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ant-head-tools { display: flex; align-items: center; gap: 8px; }
+.ant-branch select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; }
