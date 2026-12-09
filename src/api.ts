@@ -419,6 +419,24 @@ export type AsaasAccountView = {
   available: boolean; connected: boolean; environment: string | null; accountName: string | null
   documentEnding: string | null; connectedAt: string | null; connectedByName: string | null; shared: boolean
 }
+/**
+ * WhatsApp conectado pelo painel (Cadastro Incorporado da Meta). Nenhum token volta: só a situação.
+ * available: o servidor está preparado para conectar. environmentNumber: há um número configurado no servidor, usado
+ * enquanto nada estiver conectado aqui. businessApp: Coexistência (o número continua no app WhatsApp Business).
+ * syncDeadline: até quando dá para pedir de novo a cópia de contatos e conversas do app.
+ */
+export type WhatsAppConnectionView = {
+  available: boolean; connected: boolean; environmentNumber: boolean; displayPhoneNumber: string | null
+  verifiedName: string | null; businessApp: boolean; connectedAt: string | null; connectedByName: string | null
+  historyStatus: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'DECLINED' | null; historyProgress: number
+  syncDeadline: string | null; problemCode: string | null; problemMessage: string | null
+}
+/** Dados públicos para abrir a janela da Meta (state amarra a conclusão a esta tentativa). */
+export type WhatsAppConnectStart = { state: string; appId: string; configId: string; graphApiVersion: string }
+export type WhatsAppConnectComplete = {
+  state: string; code: string; wabaId: string; phoneNumberId: string; businessId: string
+  event: 'FINISH' | 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'
+}
 export type AnticipationOverview = {
   available: boolean; sandbox: boolean; automatic: boolean; limitAvailableCents: number; limitTotalCents: number
   receivables: CardReceivable[]; requests: Anticipation[]
@@ -602,6 +620,15 @@ export const api = {
   setAutomaticAnticipation: (credentials: string, branchId: string, enabled: boolean) =>
     request<{ enabled: boolean }>(credentials, `/anticipations/automatic?branchId=${encodeURIComponent(branchId)}`,
       { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  whatsAppConnection: (credentials: string) => request<WhatsAppConnectionView>(credentials, '/whatsapp-connection'),
+  startWhatsAppConnection: (credentials: string) =>
+    request<WhatsAppConnectStart>(credentials, '/whatsapp-connection/session', { method: 'POST' }),
+  completeWhatsAppConnection: (credentials: string, body: WhatsAppConnectComplete) =>
+    request<WhatsAppConnectionView>(credentials, '/whatsapp-connection', { method: 'POST', body: JSON.stringify(body) }),
+  retryWhatsAppSync: (credentials: string) =>
+    request<WhatsAppConnectionView>(credentials, '/whatsapp-connection/sync', { method: 'POST' }),
+  disconnectWhatsApp: (credentials: string) =>
+    request<WhatsAppConnectionView>(credentials, '/whatsapp-connection', { method: 'DELETE' }),
   asaasAccount: (credentials: string, branchId: string) =>
     request<AsaasAccountView>(credentials, `/branches/${encodeURIComponent(branchId)}/asaas-account`),
   /** Confere a chave no Asaas e liga a conta à filial (troca a anterior, se houver). */

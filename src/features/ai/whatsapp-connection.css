@@ -1,0 +1,19 @@
+/* WhatsApp da Isa (conexão pela janela da Meta) no topo do Contexto da IA. */
+.whatsapp-connection { display: grid; gap: 12px; margin-bottom: 16px; }
+.whatsapp-connection-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.whatsapp-connection-head h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.whatsapp-connection-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.whatsapp-connection-tag.ok { background: #e3f4ec; color: #1d7a4f; }
+.whatsapp-connection-tag.warn { background: #fff6e0; color: #7a5a00; }
+.whatsapp-connection-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0; }
+.whatsapp-connection-info div { padding: 10px 14px; border-radius: 12px; background: #eaf6f6; }
+.whatsapp-connection-info dt { color: var(--muted); font-size: 12px; }
+.whatsapp-connection-info dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.whatsapp-connection-note p { margin: 0 0 6px; }
+.whatsapp-connection-warning { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fff6e0; color: #7a5a00; }
+.whatsapp-connection-warning svg { flex: none; margin-top: 2px; }
+.whatsapp-connection-warning p { margin: 0; }
+.whatsapp-connection-muted { margin: 0; color: var(--muted); font-size: 14px; }
+.whatsapp-connection-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.whatsapp-connection-actions .button { display: inline-flex; align-items: center; gap: 6px; }
+.whatsapp-connection-danger { color: #b3412f; }
