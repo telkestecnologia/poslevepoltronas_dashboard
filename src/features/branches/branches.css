@@ -1,0 +1,277 @@
+/* Dentro da filial: foto da região ao fundo e os dois caminhos (igual ao app). */
+.branch-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; border: 0; background: transparent; color: var(--teal-dark); font: inherit; font-weight: 700; cursor: pointer; }
+.branch-enter { position: relative; display: flex; align-items: flex-end; min-height: 440px; overflow: hidden; border-radius: 20px; background: #127a84 center / cover no-repeat; }
+.branch-enter::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 40, 46, 0.1), rgba(8, 40, 46, 0.7)); }
+.branch-enter-body { position: relative; display: grid; gap: 8px; width: 100%; padding: 32px; color: #fff; }
+.branch-enter-body h1 { margin: 0; color: #fff; font-size: 34px; }
+.branch-enter-body p { margin: 0; color: #e6f4f5; }
+.branch-enter-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.branch-enter-actions .button { min-height: 48px; padding: 0 22px; font-size: 15px; }
+@media (max-width: 640px) { .branch-enter { min-height: 360px; } .branch-enter-body { padding: 22px; } .branch-enter-actions .button { flex: 1; justify-content: center; } }
+
+/* Dados e poltronas da filial na mesma página. */
+.branch-enter { min-height: 220px !important; margin-bottom: 16px; }
+.branch-section { display: grid; gap: 12px; margin-bottom: 16px; padding: 20px 22px; }
+.branch-section h2 { margin: 0; font-size: 18px; }
+.branch-inline-form form { display: grid; gap: 14px; }
+.branch-muted { margin: 0; color: var(--muted); }
+.branch-chairs { display: grid; gap: 8px; }
+.branch-chair { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: #eaf6f6; }
+.branch-chair.maintenance { background: #fdf1ea; }
+.branch-chair.inactive { background: #f1f3f3; }
+.branch-chair-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--teal); color: #fff; }
+.branch-chair.maintenance .branch-chair-icon { background: var(--coral); }
+.branch-chair.inactive .branch-chair-icon { background: #a3b0b3; }
+.branch-chair-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.branch-chair-text small { color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.branch-chair-status { font-size: 12px; font-weight: 700; color: var(--teal-dark); }
+
+/* Cidades e frete como abre e fecha. */
+.municipality-picker summary { cursor: pointer; padding: 10px 0; list-style: none; }
+.municipality-picker summary::-webkit-details-marker { display: none; }
+.municipality-picker summary::after { content: " ▾"; color: var(--teal-dark); }
+.municipality-picker[open] summary::after { content: " ▴"; }
+
+/* Cidades e frete em destaque (igual ao app): card verde que abre e fecha, com Salvar alterações dentro. */
+.branch-inline-form .municipality-picker { border: 2px solid var(--teal-dark); border-radius: 16px; overflow: hidden; background: #fff; }
+.branch-inline-form .municipality-picker > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.branch-inline-form .municipality-picker summary { padding: 16px 18px; background: var(--teal-dark); color: #fff; }
+.branch-inline-form .municipality-picker summary strong { color: #fff; font-size: 16px; }
+.branch-inline-form .municipality-picker summary::after { color: #fff; }
+.branch-inline-save { justify-self: start; margin: 12px 16px 16px; }
+
+/* Poltronas: botões com contador e ícone. */
+.branch-chair-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.branch-chair-buttons button { display: grid; justify-items: center; gap: 2px; padding: 12px 8px; border: 0; border-radius: 12px; font: inherit; cursor: pointer; }
+.branch-chair-buttons .active { background: #eaf6f6; color: var(--teal); }
+.branch-chair-buttons .maintenance { background: #fdf1ea; color: var(--coral); }
+.branch-chair-buttons .inactive { background: #f1f3f3; color: #7b8a8f; }
+.branch-chair-buttons .selected.active { background: var(--teal); color: #fff; }
+.branch-chair-buttons .selected.maintenance { background: var(--coral); color: #fff; }
+.branch-chair-buttons .selected.inactive { background: #7b8a8f; color: #fff; }
+.branch-chair-buttons strong { font-size: 22px; }
+.branch-chair-buttons span { color: inherit; font-size: 12.5px; font-weight: 700; }
+
+/* Busca + Nova (pequeno) e poltronas clicáveis na página da filial. */
+.branch-chair-tools { display: flex; gap: 10px; align-items: center; }
+.branch-chair-search { display: flex; flex: 1; align-items: center; gap: 8px; padding: 0 14px; min-height: 42px; border: 1px solid #e3ebea; border-radius: 99px; background: #fff; color: var(--muted); }
+.branch-chair-search input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ink); }
+.branch-chair-tools .button { min-height: 42px; padding: 0 16px; }
+button.branch-chair { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+button.branch-chair:hover { filter: brightness(0.98); }
+.chair-delete { margin-right: auto; border: 1px solid #f2c4bb; background: #fff; color: #c0392b; }
+
+/* Entrar: pílula clara com a seta num círculo verde (igual ao app). */
+.branch-enter-button { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; border: 1px solid #cfe6e8; border-radius: 99px; background: #fff; color: var(--teal-dark); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(20, 60, 70, 0.08); }
+.branch-enter-button:hover { background: #f2fafa; }
+.branch-enter-arrow { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--teal-dark); color: #fff; }
+
+.branch-new-small { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+
+/* Frete grátis por cidade. */
+.municipality-free { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #127a84; white-space: nowrap; }
+.municipality-fee input:disabled { opacity: 0.45; }
+
+/* ---------- Cidades e frete ---------- */
+/* Celular: os blocos novos não mudam nada (os campos ficam como antes). */
+.mp-body, .mp-add, .mp-fees { display: contents; }
+.mp-step, .mp-empty { display: none; }
+@media (max-width: 900px) {
+  .branch-inline-form .mp-add > *, .branch-inline-form .mp-fees > * { margin-left: 16px; margin-right: 16px; }
+}
+
+/* Computador: dois passos lado a lado, tudo visível, sem rolagem para o lado. */
+@media (min-width: 901px) {
+  .mp-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 18px; align-items: start; }
+  .branch-inline-form .municipality-picker > .mp-body { margin-top: 6px; }
+  .mp-add, .mp-fees { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 18px; border: 1px solid #e1ebe9; border-radius: 16px; background: #fff; }
+  .mp-fees { background: #f6fbfa; }
+  .mp-step { display: flex; align-items: flex-start; gap: 12px; }
+  .mp-step > b { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--teal-dark); color: #fff; font-size: 14px; }
+  .mp-fees .mp-step > b { background: #e87461; }
+  .mp-step strong { display: block; color: #1f3340; font-size: 15.5px; }
+  .mp-step small { display: block; margin-top: 2px; color: #6b7f86; font-size: 12.5px; }
+  .mp-empty { display: block; margin: 0; padding: 26px 12px; border: 1.5px dashed #cfe0dd; border-radius: 12px; color: #8fa2a5; font-size: 13px; text-align: center; }
+
+  .mp-add .municipality-picker-row { grid-template-columns: 96px minmax(0, 1fr); }
+  .mp-add .municipality-picker-row select, .mp-add .municipality-picker-row input { height: 44px; }
+  .mp-add .municipality-results { max-height: 340px; border-radius: 12px; }
+  .mp-add .municipality-results button { padding: 11px 12px; font-size: 13.5px; }
+  .mp-add .municipality-results button svg { padding: 4px; border-radius: 8px; background: #e3f4f2; color: var(--teal-dark); box-sizing: content-box; }
+
+  .mp-fees .municipality-selected { max-height: 430px; gap: 8px; padding: 2px 4px 2px 2px; overflow-y: auto; overflow-x: hidden; }
+  .mp-fees .municipality-selected > strong { display: none; }
+  .mp-fees .municipality-fee {
+    grid-template-columns: minmax(0, 1fr) 140px auto 34px; gap: 12px; padding: 10px 12px;
+    border: 1px solid #e1ebe9; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(15, 63, 68, 0.04);
+  }
+  .mp-fees .municipality-selected .municipality-fee > span { overflow: hidden; color: #1f3340; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-fees .municipality-fee label { gap: 6px; color: #6b7f86; font-size: 13px; font-weight: 700; }
+  .mp-fees .municipality-fee input[type='text'] { height: 40px; font-size: 14px; font-weight: 700; text-align: right; }
+  .mp-fees .municipality-free { padding: 7px 11px; border-radius: 99px; background: #eef5f4; color: #12727d; font-size: 12.5px; cursor: pointer; }
+  .mp-fees .municipality-free:has(input:checked) { background: #e5f4ea; color: #2f8a52; box-shadow: inset 0 0 0 1.5px #9fd8b3; }
+  .mp-fees .municipality-fee > button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #8fa2a5; }
+  .mp-fees .municipality-fee > button:hover { background: #fdebe6; color: #e87461; }
+}
+
+/* Liga e desliga a filial, no canto inferior esquerdo da foto, ao lado das informações. */
+.branch-enter-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.branch-switch { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 0; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18); color: #fff; font: inherit; font-weight: 700; cursor: pointer; backdrop-filter: blur(6px); }
+.branch-switch:disabled { opacity: 0.6; cursor: wait; }
+.branch-switch-track { position: relative; display: block; width: 44px; height: 24px; border-radius: 99px; background: rgba(255, 255, 255, 0.35); transition: background 0.2s; }
+.branch-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.branch-switch.on .branch-switch-track { background: #3fbf7f; }
+.branch-switch.on .branch-switch-thumb { transform: translateX(20px); }
+.branch-switch-text { color: #e6f4f5; font-weight: 700; }
+
+/* Lista de filiais: quantidade e, embaixo, o nome das cidades. */
+.branch-city-count { display: block; }
+.branch-city-names { display: block; max-width: 320px; margin-top: 2px; overflow: hidden; color: var(--muted); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Dentro da filial: cada cidade com o frete dela. */
+.branch-cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.branch-cities li { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: #eaf6f6; color: var(--teal-dark); }
+.branch-cities li span { flex: 1; min-width: 0; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.branch-cities li small { color: var(--muted); }
+.branch-cities li strong { color: var(--ink); font-size: 14px; white-space: nowrap; }
+.branch-cities li strong.free { color: var(--teal); }
+@media (max-width: 640px) { .branch-cities { grid-template-columns: 1fr; } .branch-city-names { max-width: 180px; } }
+
+/* ---------- Cidades e frete: responsivo pelo espaço do próprio quadro ----------
+   Antes o layout seguia a largura da janela: num notebook com o sidebar aberto (ou no modal de cadastro) as duas
+   colunas ficavam estreitas e o nome da cidade sumia. Agora quem decide é a largura do quadro "Cidades e frete". */
+.municipality-picker { container: picker / inline-size; }
+
+/* Uma coluna (adicionar em cima, frete embaixo) até o quadro ter espaço de verdade para as duas. */
+@media (min-width: 901px) {
+  .mp-body { grid-template-columns: minmax(0, 1fr); }
+  .mp-add .municipality-results { max-height: 260px; }
+}
+@container picker (min-width: 860px) {
+  .mp-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .mp-add .municipality-results { max-height: 340px; }
+}
+
+/* Linha de cada cidade em duas linhas: nome inteiro (quebra se for longo) e o X em cima; valor e Frete grátis embaixo. */
+.municipality-picker .municipality-fee {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name remove" "price free";
+  row-gap: 8px;
+}
+.municipality-picker .municipality-fee > span { grid-area: name; }
+.municipality-picker .municipality-selected .municipality-fee > span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.municipality-picker .municipality-fee > label:not(.municipality-free) { grid-area: price; max-width: 190px; }
+.municipality-picker .municipality-fee > .municipality-free { grid-area: free; justify-self: end; }
+.municipality-picker .municipality-fee > button { grid-area: remove; }
+
+/* Com espaço sobrando, tudo numa linha só, com o nome sempre visível. */
+@container picker (min-width: 540px) and (max-width: 859px) {
+  .municipality-picker .municipality-fee { grid-template-columns: minmax(150px, 1fr) 140px auto 34px; grid-template-areas: "name price free remove"; }
+  .municipality-picker .municipality-fee > label:not(.municipality-free) { max-width: none; }
+}
+@container picker (min-width: 1120px) {
+  .municipality-picker .municipality-fee { grid-template-columns: minmax(150px, 1fr) 140px auto 34px; grid-template-areas: "name price free remove"; }
+  .municipality-picker .municipality-fee > label:not(.municipality-free) { max-width: none; }
+}
+
+/* Número da filial e as duas regiões da filial unida. */
+.branch-number { justify-self: start; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); margin-bottom: 2px; }
+.branch-name-stack { display: grid; gap: 2px; }
+.branch-number-small { color: #1a9baa; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.branch-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.branch-region { display: grid; gap: 10px; align-content: start; border: 1px solid #e3ecec; border-radius: 14px; padding: 14px; }
+.branch-region h3 { margin: 0; font-size: 16px; color: #14262f; }
+.branch-region h3 small { color: #6b7d84; font-weight: 600; }
+.branch-region .branch-cities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .branch-regions { grid-template-columns: 1fr; } .branch-region .branch-cities { grid-template-columns: 1fr; } }
+
+/* Cada lado da Filial 2 com a sua cor: Serra da Ibiapaba em verde, Sobral e Regiões Vizinhas em coral. */
+.branch-region.serra { background: #f3faf5; border-color: #bfe3cb; }
+.branch-region.serra h3 { color: #2f7a4a; }
+.branch-region.serra .branch-cities li { background: #e2f3e8; }
+.branch-region.serra .branch-cities svg { color: #3f9a62; }
+.branch-region.sobral { background: #fff6f3; border-color: #f6c9bd; }
+.branch-region.sobral h3 { color: #b8513c; }
+.branch-region.sobral .branch-cities li { background: #fde8e2; }
+.branch-region.sobral .branch-cities svg { color: #e87461; }
+
+/* Página da filial: título "Cidades atendidas" com o botão de editar ao lado. */
+.branch-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.branch-section-head h2 { margin: 0; }
+.branch-section-head .button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Fortaleza, Bairros de Fortaleza e Região metropolitana: mesma lista, um título discreto para cada grupo. */
+.branch-groups { display: grid; gap: 18px; }
+.branch-group { display: grid; gap: 8px; }
+.branch-group h3 { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #5f7d86; }
+.branch-group h3 small { font-weight: 600; color: #8fa2a5; }
+
+/* Janela "Cidades, bairros e frete". */
+.modal.bm-modal { width: min(1040px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+.bm-form { display: grid; gap: 16px; }
+.bm-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.bm-card { display: grid; gap: 12px; padding: 18px; border: 1px solid #e1ebe9; border-radius: 16px; background: #fff; min-width: 0; }
+.bm-list-card { background: #f7fbfa; }
+.bm-step { display: flex; gap: 12px; align-items: flex-start; }
+.bm-step > b { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--teal-dark); color: #fff; font-size: 13px; }
+.bm-step > b.coral { background: #e87461; }
+.bm-step strong { display: block; font-size: 15px; color: #1f3340; }
+.bm-step small { display: block; margin-top: 2px; font-size: 12.5px; color: #6b7f86; }
+.bm-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 12px; background: #eef4f3; }
+.bm-tabs button { height: 36px; border: 0; border-radius: 9px; background: none; color: #5f7d86; font-weight: 700; cursor: pointer; }
+.bm-tabs button.on { background: #fff; color: var(--teal-dark); box-shadow: 0 1px 4px rgba(18, 114, 125, 0.15); }
+.bm-fields { display: grid; gap: 10px; }
+.bm-fields.city { grid-template-columns: 86px minmax(0, 1fr); }
+.bm-fields.district { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+.bm-fields label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #40535e; min-width: 0; }
+.bm-fields select, .bm-fields input { height: 42px; width: 100%; min-width: 0; }
+.bm-results { list-style: none; margin: 0; padding: 4px; max-height: 300px; overflow-y: auto; border: 1px solid #e6eeee; border-radius: 12px; }
+.bm-results button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px;
+  background: none; color: #1f3340; font-size: 13.5px; text-align: left; cursor: pointer; }
+.bm-results button:hover { background: #f1f8f7; }
+.bm-results button small { color: #8fa2a5; }
+.bm-results button svg { color: var(--teal-dark); }
+.bm-none { margin: 0; padding: 18px 10px; color: #8fa2a5; font-size: 13px; text-align: center; list-style: none; }
+.bm-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.bm-hint { margin: 0; font-size: 12.5px; color: #6b7f86; }
+.bm-list { display: grid; gap: 16px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+.bm-group { display: grid; gap: 6px; }
+.bm-group h4 { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #5f7d86; }
+.bm-group h4 small { font-weight: 600; color: #8fa2a5; }
+.bm-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px 74px 32px; gap: 8px; align-items: center; padding: 6px 8px 6px 12px;
+  border-radius: 10px; background: #fff; border: 1px solid #e6eeee; }
+.bm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: #1f3340; }
+.bm-price { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #6b7f86; }
+.bm-price input { width: 100%; min-width: 0; height: 36px; text-align: right; font-weight: 700; }
+.bm-price input:disabled { opacity: 0.45; }
+.bm-free { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: #12727d; cursor: pointer; }
+.bm-remove { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: #8fa2a5; cursor: pointer; }
+.bm-remove:hover { background: #fdebe6; color: #e87461; }
+@media (max-width: 820px) {
+  .bm-body { grid-template-columns: minmax(0, 1fr); }
+  .bm-list { max-height: none; }
+}
+@media (max-width: 480px) {
+  .bm-row { grid-template-columns: minmax(0, 1fr) 110px 32px; }
+  .bm-row .bm-free { grid-column: 1 / -1; grid-row: 2; }
+  .bm-fields.district { grid-template-columns: minmax(0, 1fr); }
+}
+/* Dentro da janela, os campos de preço ficam numa linha (sobrepõe o estilo geral dos formulários). */
+.modal-form .bm-row label.bm-price { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.modal-form .bm-row label.bm-price input { height: 36px; padding: 0 10px; border-radius: 9px; }
+.modal-form .bm-row label.bm-free { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+.modal-form .bm-row label.bm-free input { width: 15px; height: 15px; padding: 0; margin: 0; flex: none; }
+.modal-form .bm-fields select, .modal-form .bm-fields input { height: 42px; }
+@media (max-width: 480px) { .bm-row .bm-free-empty { display: none; } }
+
+/* Bloco que abre e fecha na página da filial: o formulário com espaço dentro da borda. */
+.branch-inline-form .bm-form { padding: 16px 0 18px; }
+.branch-inline-form .bm-form .modal-actions { justify-content: flex-end; }
+
+.bm-all { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid #e6eeee; }
+.bm-all .button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.bm-all small { color: #6b7f86; font-size: 12.5px; }
+.branch-more { justify-self: start; margin-top: 4px; }

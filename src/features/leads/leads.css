@@ -1,0 +1,53 @@
+/* Origem dos leads: selo na conversa e no pedido, e o quadro da Visão geral. */
+.lead-origin-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 10px; border-radius: 99px;
+  background: #eef6f5; color: #0f4f57; font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lead-origin-chip b { font-weight: 700; }
+.lead-origin-chip.unknown { background: #f3f4f6; color: #6b7280; }
+
+.lead-sources { display: grid; gap: 14px; padding: 20px 22px; }
+.lead-sources-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.lead-sources-head h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
+.lead-sources-month { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #14262f; }
+.lead-sources-month span { min-width: 150px; text-align: center; }
+.lead-sources-empty { margin: 0; color: #6b7280; }
+.lead-sources-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.lead-sources-table th { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 12px; font-weight: 600; text-align: right; }
+.lead-sources-table td { padding: 10px 6px; border-bottom: 1px solid #f1f2f4; text-align: right; font-variant-numeric: tabular-nums; }
+.lead-sources-table th:first-child, .lead-sources-table td:first-child { text-align: left; }
+.lead-sources-table tfoot td { border-bottom: 0; font-weight: 700; }
+.lead-sources-name { display: block; font-weight: 600; color: #14262f; }
+.lead-sources-bar { display: block; height: 6px; margin-top: 5px; border-radius: 99px; background: #eef1f2; }
+.lead-sources-bar i { display: block; height: 100%; border-radius: inherit; background: #1f8a8a; }
+.lead-sources-note { margin: 0; color: #6b7280; font-size: 12px; }
+@media (max-width: 600px) {
+  .lead-sources { padding: 16px; }
+  .lead-sources-table { font-size: 13px; }
+  .lead-sources-month span { min-width: 120px; }
+}
+
+/* Pizza (rosca) da origem dos clientes. */
+.lead-metric { display: inline-flex; gap: 4px; background: #f1f5f5; border-radius: 999px; padding: 3px; justify-self: start; }
+.lead-metric button { border: 0; background: none; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; color: #4b5d64; cursor: pointer; }
+.lead-metric button.selected { background: #fff; color: #14262f; box-shadow: 0 1px 4px rgba(20, 38, 47, 0.12); }
+.lead-pie-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.lead-pie { width: 120px; height: 120px; flex: 0 0 120px; }
+.lead-pie-total { font-size: 26px; font-weight: 800; fill: #14262f; }
+.lead-pie-caption { font-size: 11px; fill: #6b7280; }
+.lead-pie-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; flex: 1; min-width: 160px; }
+.lead-pie-legend li { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.lead-pie-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.lead-pie-legend b { font-weight: 500; color: #14262f; }
+.lead-pie-legend small { color: #8a979c; font-size: 12px; }
+.lead-pie-legend span { color: #4b5d64; font-variant-numeric: tabular-nums; }
+.lead-pie-legend em { font-style: normal; font-weight: 700; font-size: 12px; background: #f1f5f5; border-radius: 999px; padding: 2px 8px; }
+@media (max-width: 900px) { .lead-sources-desktop { display: none; } }
+
+/* Balão ao passar o mouse na pizza. */
+.lead-pie-box { position: relative; flex: 0 0 120px; }
+.lead-pie-tip { position: absolute; z-index: 5; pointer-events: none; display: grid; grid-template-columns: 10px auto; column-gap: 6px; row-gap: 2px;
+  align-items: center; background: #14262f; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 13px; white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(20, 38, 47, 0.25); }
+.lead-pie-tip i { width: 10px; height: 10px; border-radius: 3px; }
+.lead-pie-tip span { grid-column: 2; color: #d6e3e6; }
+.lead-pie-legend li { border-radius: 8px; padding: 2px 4px; cursor: default; }
+.lead-pie-legend li.active { background: #f1f5f5; }

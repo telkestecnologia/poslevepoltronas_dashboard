@@ -1,0 +1,39 @@
+name: Deploy Firebase Hosting (dev)
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-dev
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # build = tsc -b (checagem de tipos) + vite build: se falhar, o deploy nem começa.
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL_DEV || 'https://poslevepoltronas-backend-dev-868489142786.southamerica-east1.run.app' }}
+          VITE_TENANT_SLUG: ${{ vars.VITE_TENANT_SLUG || 'pos-leve' }}
+          VITE_RELEASE: ${{ github.sha }}
+      - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_POSLEVE }}
+          projectId: posleve
+          target: dev
+          channelId: live
+          firebaseToolsVersion: '15.34.0'

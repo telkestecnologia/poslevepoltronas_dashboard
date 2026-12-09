@@ -1,0 +1,240 @@
+/* Botões do topo do Financeiro lado a lado. */
+.finance-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Saldo com o botão de período e filial; Entradas e Saídas como botões que filtram o extrato (igual ao app). */
+.finance-filter-button { justify-self: start; margin-top: 4px; padding: 7px 12px; border: 0; border-radius: 99px; background: #fff; color: var(--teal-dark); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+.finance-kind { text-align: left; font: inherit; cursor: pointer; border: 2px solid transparent; }
+.finance-kind.inflow { background: #e8f6ef; }
+.finance-kind.outflow { background: #fdecea; }
+.finance-kind.inflow span, .finance-kind.inflow strong { color: #1f7a4a; }
+.finance-kind.outflow span, .finance-kind.outflow strong { color: #b8321f; }
+.finance-kind.selected.inflow { border-color: #2e9b5f; }
+.finance-kind.selected.outflow { border-color: #d4412d; }
+/* Período: modal compacto, De e Até lado a lado, tudo com a mesma margem interna. */
+.modal.finance-filter-modal,
+.dashboard-shell .modal.finance-filter-modal,
+.modal-backdrop > .modal.finance-filter-modal { width: min(100% - 32px, 440px); }
+.finance-filter-modal .modal-head { padding: 20px 22px 16px; }
+.finance-filter-modal .finance-filter-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 18px 22px 6px; }
+.finance-filter-modal .overview-rentals-date { min-width: 0; font-size: 12px; font-weight: 700; }
+.finance-filter-modal .overview-rentals-date-trigger { justify-content: flex-start; gap: 8px; padding: 0 12px; font-size: 14px; }
+.finance-filter-modal .modal-actions { padding: 12px 22px 20px; margin: 0; }
+@media (max-width: 420px) { .finance-filter-modal .finance-filter-fields { grid-template-columns: 1fr; } }
+.finance-filter-modal .finance-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Mês a mês num card só, com setas. */
+.finance-month { display: grid; gap: 14px; text-align: center; }
+.finance-month-nav { display: flex; align-items: center; gap: 10px; }
+.finance-month-nav div { display: grid; flex: 1; gap: 2px; }
+.finance-month-nav strong { color: var(--ink); font-size: 18px; text-transform: capitalize; }
+.finance-month-nav span { color: var(--teal-dark); font-size: 13px; font-weight: 700; }
+.finance-month-nav button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #e5f4f5; color: var(--teal-dark); cursor: pointer; }
+.finance-month-nav button:disabled { opacity: 0.3; cursor: default; }
+.finance-month-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.finance-month-figures div { display: grid; gap: 4px; padding: 14px; border-radius: 12px; }
+.finance-month-figures .inflow { background: #e8f6ef; color: #1f7a4a; }
+.finance-month-figures .outflow { background: #fdecea; color: #b8321f; }
+.finance-month-figures span { font-size: 13px; font-weight: 700; }
+.finance-month-figures strong { font-size: 20px; }
+.finance-month p { margin: 0; font-size: 16px; font-weight: 700; }
+.finance-month small { color: var(--muted); }
+
+/* Extrato colorido: verde entrou, vermelho saiu. */
+.finance-row.inflow, .finance-row.inflow td { background: #f2fbf6; }
+.finance-row.outflow, .finance-row.outflow td { background: #fef4f2; }
+.finance-entry-list .finance-row { border-radius: 10px; margin-bottom: 6px; }
+.finance-entry-icon.inflow { background: #2e9b5f !important; color: #fff !important; }
+.finance-entry-icon.outflow { background: #d4412d !important; color: #fff !important; }
+.finance-kind-tag { display: block; font-size: 10.5px; font-style: normal; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
+.finance-row.inflow .finance-kind-tag { color: #1f7a4a; }
+.finance-row.outflow .finance-kind-tag { color: #b8321f; }
+
+/* Nome da filial no mês a mês: clicar troca a filial. */
+.finance-month-branch { justify-self: center; }
+.finance-month-branch select { padding: 5px 28px 5px 12px; border: 0; border-radius: 99px; background-color: #e5f4f5; color: var(--teal-dark); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* Mês a mês unificado: Entradas e Saídas clicáveis e o que sobrou, numa linha. */
+.finance-month-figures { grid-template-columns: repeat(3, 1fr); }
+.finance-month-figures button, .finance-month-figures .net { display: grid; gap: 4px; padding: 14px; border: 2px solid transparent; border-radius: 12px; font: inherit; text-align: center; cursor: pointer; }
+.finance-month-figures .net { background: #f4f6f6; color: var(--ink); cursor: default; }
+.finance-month-figures button.selected.inflow { border-color: #2e9b5f; }
+.finance-month-figures button.selected.outflow { border-color: #d4412d; }
+
+/* Só o saldo ficou no topo: ocupa a largura toda. */
+.finance-summary { grid-template-columns: 1fr !important; }
+
+/* Nome da filial no mês a mês sem fundo: só o nome e a seta. */
+.finance-month-branch select { background-color: transparent; }
+
+/* Resultado por filial: todas, uma abaixo da outra, com os dias e valores do mês (cor de cada região). */
+.finance-branch-days { display: grid; gap: 10px; }
+.finance-branch-card { --c: #1f78b4; --soft: #e9f3fb; display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.finance-branch-card.region-serra { --c: #2e8b57; --soft: #eaf6ee; }
+.finance-branch-card.region-sobral { --c: #c4702c; --soft: #fcf1e6; }
+.finance-branch-head { display: flex; align-items: center; gap: 8px; }
+.finance-branch-head i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.finance-branch-head strong { flex: 1; color: var(--ink); }
+.finance-branch-head b { color: var(--c); }
+.finance-branch-card small { color: var(--muted); }
+.finance-branch-card em { color: var(--muted); font-size: 13px; }
+.finance-day { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.finance-day span:first-child { min-width: 44px; color: var(--c); font-weight: 700; }
+.finance-day .in, .finance-day .out { padding: 2px 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.8); font-size: 12.5px; font-weight: 700; }
+.finance-day .in { color: #1f7a4a; }
+.finance-day .out { color: #b8321f; }
+
+/* Resultado por filial simples: três lado a lado, mês (3 letras) e valor. */
+/* Cards das filiais centralizados (hoje são duas: Fortaleza e Ibiapaba e Sobral). */
+.finance-branch-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.finance-branch-tiles > * { flex: 0 1 calc((100% - 20px) / 3); min-width: 150px; }
+.finance-branch-tile { --c: #1f78b4; --soft: #e9f3fb; display: grid; justify-items: center; gap: 4px; padding: 16px 8px; border-radius: 12px; background: var(--soft); text-align: center; }
+.finance-branch-tile.region-serra { --c: #2e8b57; --soft: #eaf6ee; }
+.finance-branch-tile.region-sobral { --c: #c4702c; --soft: #fcf1e6; }
+.finance-branch-tile strong { color: var(--c); font-size: 15px; }
+.finance-branch-tile small { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+.finance-branch-tile b { color: var(--ink); font-size: 17px; white-space: nowrap; }
+
+/* No modal de datas o calendário aparece no lugar, acima do botão Buscar (não flutua por cima dele). */
+.finance-filter-modal .overview-rentals-calendar { position: static; width: 100%; max-width: none; margin-top: 8px; box-shadow: none; }
+
+.finance-today { margin-left: 6px; color: var(--muted); font-size: 14px; font-weight: 600; }
+
+/* Ícone de editar as datas ao lado de Hoje. */
+.finance-date-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #e5f4f5; color: var(--teal-dark); cursor: pointer; }
+.finance-date-icon:hover { background: #d3eced; }
+
+/* Ícones de calendário e PDF ao lado da data; referência com copiar (igual ao app). */
+.finance-today-title { display: flex; align-items: center; gap: 8px; }
+.finance-date-icon { width: 34px !important; height: 34px !important; }
+.finance-date-icon.pdf { background: #fdecea; color: #c0392b; }
+.finance-date-icon:disabled { opacity: 0.5; cursor: default; }
+.finance-entry-icon.inflow { background: #e5f5ec; color: #1f7a4a; }
+.finance-entry-icon.outflow { background: #fde8e4; color: #b8321f; }
+.finance-ref { display: inline-flex; align-items: center; gap: 6px; }
+.finance-copy { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 0; border-radius: 99px; background: #e5f4f5; color: var(--teal-dark); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+
+/* Calendário e PDF no cantinho direito do título. */
+.finance-chart .finance-panel-heading > .finance-today-title { flex: 1; }
+.finance-today-title .finance-date-icon:first-of-type { margin-left: auto; }
+
+/* Nome de quem pagou, embaixo do meio. */
+.finance-payer { display: block; color: #7a8287; font-size: 12px; }
+
+/* Botão Saídas abre o "Registrar saída". */
+.finance-register { display: inline-block; margin-top: 4px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 99px;
+  color: #b8321f; font-size: 11px; font-style: normal; font-weight: 600; }
+/* Nas Entradas o "+ Registrar" é verde (está entrando dinheiro). */
+.finance-month-figures .inflow .finance-register { color: #1f7a4a; }
+.outflow-modal .outflow-amount { color: #b8321f; font-size: 22px; font-weight: 600; }
+.outflow-modal .outflow-amount.inflow-amount { color: #1f7a4a; }
+.outflow-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.outflow-chips legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.outflow-chips button { padding: 7px 12px; border: 1px solid #e6e0d3; border-radius: 16px; background: #f4f1ea; color: inherit;
+  font: inherit; font-size: 13.5px; cursor: pointer; }
+.outflow-chips button.selected { border-color: #f3b5ab; background: #fdecea; color: #b8321f; font-weight: 600; }
+
+/* Excluir uma saída lançada pela equipe. */
+.finance-delete { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 9px; border: 0; border-radius: 99px;
+  background: #fdecea; color: #b8321f; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+/* Registrar saída maior no computador. */
+@media (min-width: 901px) {
+  .dashboard-shell .modal.outflow-modal { width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 40px); }
+  .dashboard-shell .outflow-modal .modal-form { gap: 20px; padding: 26px 34px 30px; }
+  .dashboard-shell .outflow-modal .modal-head { padding: 26px 34px 20px; }
+}
+
+/* Resultado por filial com a foto de cada região (computador). */
+@media (min-width: 901px) {
+  .dashboard-shell .finance-branch-tile { position: relative; display: grid; align-content: end; justify-items: start; gap: 2px; min-height: 190px;
+    padding: 18px 18px 16px; overflow: hidden; border: 0; border-radius: 18px; text-align: left; color: #fff;
+    background: linear-gradient(180deg, rgba(10, 30, 36, 0) 25%, rgba(10, 30, 36, 0.82) 100%), var(--tile-photo) center / cover no-repeat;
+    box-shadow: 0 10px 24px rgba(15, 63, 68, 0.16); transition: transform 0.25s, box-shadow 0.25s; }
+  .dashboard-shell .finance-branch-tile:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(15, 63, 68, 0.24); }
+  .dashboard-shell .finance-branch-tile strong { color: #fff; font-family: 'Outfit', sans-serif; font-size: 20px; letter-spacing: -0.01em; }
+  .dashboard-shell .finance-branch-tile small { padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); color: #fff;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; backdrop-filter: blur(4px); }
+  .dashboard-shell .finance-branch-tile b { margin-top: 6px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 24px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+  .dashboard-shell .finance-branch-tile b.finance-negative { color: #ffb4a6; }
+}
+@media (min-width: 901px) {
+  /* Coluna estreita: nome e valor menores para caber sem cortar. */
+  .dashboard-shell .finance-branch-tile { min-height: 170px; padding: 14px 12px 12px; }
+  .dashboard-shell .finance-branch-tile strong { font-size: 16px; }
+  .dashboard-shell .finance-branch-tile b { font-size: 17px; }
+}
+
+/* Mês por extenso e filial centralizados entre as setas. */
+.finance-month-center { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.finance-month-center strong { text-transform: none !important; }
+.finance-month-center .finance-month-branch { display: inline-flex; justify-content: center; }
+.finance-month-center select { width: auto; text-align: center; text-align-last: center; }
+.dashboard-shell .finance-month-nav .finance-month-center { flex: 1; }
+.dashboard-shell .finance-month-nav .finance-month-center label, .dashboard-shell .finance-month-nav .finance-month-center select { width: auto; max-width: 100%; }
+.dashboard-shell .finance-month-nav .finance-month-center select { field-sizing: content; }
+@media (min-width: 901px) {
+  /* Sobral: foto mais aproximada para preencher o quadrado todo. */
+  .dashboard-shell .finance-branch-tile.region-sobral { background-size: auto, 190%; background-position: center, center 70%; }
+}
+
+/* Saldo acumulado no topo, entre o título e o Atualizar (computador). */
+.finance-heading-balance { display: none; }
+@media (min-width: 901px) {
+  .dashboard-shell .finance-heading { align-items: center; }
+  .finance-heading-balance { display: grid; justify-items: center; gap: 2px; padding: 12px 34px; border-radius: 18px;
+    background: #0f4f57; box-shadow: 0 12px 28px rgba(11, 79, 87, 0.2); color: #fff; text-align: center; }
+  .finance-heading-balance span { color: #8fd3cc; font-size: 12.5px; font-weight: 700; }
+  .finance-heading-balance strong { font-family: 'Outfit', sans-serif; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .finance-heading-balance small { color: rgba(255, 255, 255, 0.65); font-size: 12px; }
+  .dashboard-shell .finance-summary { display: none; }
+}
+@media (min-width: 901px) {
+  /* Saldo no topo: discreto, nas mesmas cores claras da página. */
+  .finance-heading-balance { padding: 10px 28px; border: 1px solid #dcebe8; background: rgba(255, 255, 255, 0.7); box-shadow: none; color: #12727d; }
+  .finance-heading-balance span { color: #6b7f86; }
+  .finance-heading-balance strong { color: #12727d; font-size: 30px; }
+  .finance-heading-balance small { color: #8fa2a5; }
+}
+@media (min-width: 901px) {
+  /* Saldo como uma faixa que ocupa a linha toda entre o título e o Atualizar. */
+  .dashboard-shell .finance-heading > div:first-child { flex: none; }
+  .finance-heading-balance { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 14px; margin: 0 28px; padding: 18px 28px; border-radius: 16px; }
+  .finance-heading-balance strong { font-size: 32px; }
+  /* Em telas de uns 1000 px a faixa encolhe e quebra a linha, em vez de empurrar o Atualizar para fora da tela. */
+  .finance-heading-balance { min-width: 0; flex-wrap: wrap; row-gap: 2px; }
+}
+@media (min-width: 901px) {
+  /* Foto só em cima; embaixo, fundo branco com o nome, o mês e o valor em preto. */
+  .dashboard-shell .finance-branch-tile, .dashboard-shell .finance-branch-tile.region-sobral {
+    align-content: start; gap: 4px; min-height: 0; padding: 120px 14px 14px; border: 1px solid #e4ecea; background: #fff;
+    box-shadow: 0 6px 16px rgba(15, 63, 68, 0.08); color: #14262f; }
+  .dashboard-shell .finance-branch-tile::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 108px;
+    background: var(--tile-photo) center / cover no-repeat; }
+  .dashboard-shell .finance-branch-tile.region-sobral::before { background-size: 160%; background-position: center 70%; }
+  .dashboard-shell .finance-branch-tile strong { color: #14262f; }
+  .dashboard-shell .finance-branch-tile small { padding: 0; background: none; color: #6b7f86; backdrop-filter: none; }
+  .dashboard-shell .finance-branch-tile b { margin-top: 2px; color: #14262f; text-shadow: none; }
+  .dashboard-shell .finance-branch-tile b.finance-negative { color: #c4532c; }
+}
+@media (min-width: 901px) {
+  .dashboard-shell .finance-branch-tile.region-sobral::before { background-size: cover; background-position: center; }
+}
+
+/* Recebimento lançado pela equipe no pedido manual. */
+.finance-tag-manual { display: inline-block; width: fit-content; margin: 3px 0 1px; padding: 2px 9px; border-radius: 99px; background: #ffd60a;
+  color: #3d2f00; border: 1px solid #e0b800; font-size: 11.5px; font-weight: 800; }
+
+/* Referência longa: o texto encurta com reticências e o botão Copiar fica sempre inteiro ao lado. */
+.finance-entry-description small.finance-ref { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; overflow: visible; white-space: nowrap; }
+.finance-ref-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finance-copy { flex: none; white-space: nowrap; }
+
+/* Celular: o card do mês cabe na tela (as três caixas lado a lado passavam da largura e a página rolava para o lado). */
+.finance-month { grid-template-columns: minmax(0, 1fr); }
+.finance-month-nav > * { min-width: 0; }
+@media (max-width: 640px) {
+  .finance-month-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finance-month-figures > * { min-width: 0; }
+  .finance-month-figures .net { grid-column: 1 / -1; }
+  .finance-month-figures strong { font-size: 17px; overflow-wrap: anywhere; }
+}

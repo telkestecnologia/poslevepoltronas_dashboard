@@ -1,0 +1,136 @@
+/* Linha do tempo das poltronas na Agenda: uma linha por poltrona, verde nos dias livres e vermelha nos ocupados. */
+.occupancy { margin-top: 18px; padding: 18px; }
+.occupancy-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.occupancy-heading h2 { margin: 2px 0; font-size: 18px; }
+.occupancy-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+
+/* Filial (só administrador) e mês do gráfico: anterior, nome do mês e próximo. */
+.occupancy-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.occupancy-branch-pill { margin: 0; }
+.occupancy-month { display: flex; align-items: center; gap: 6px; }
+.occupancy-month strong { min-width: 150px; text-align: center; font-size: 15px; color: var(--ink); }
+.occupancy-month strong::first-letter { text-transform: uppercase; }
+.occupancy-month button { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--teal-dark); cursor: pointer; }
+.occupancy-month button:hover { background: #eef6f5; }
+.occupancy-month .occupancy-today { font-size: 13px; font-weight: 600; }
+
+.occupancy-legend { display: flex; gap: 14px; margin: 10px 0 8px; color: var(--muted); font-size: 13px; }
+.occupancy-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.occupancy-legend i { width: 22px; height: 6px; border-radius: 3px; display: inline-block; }
+.occupancy-legend i.free, .occupancy-segment.free { background: #3f9a62; }
+.occupancy-legend i.busy, .occupancy-segment.busy { background: #d64545; }
+.occupancy-empty { color: var(--muted); margin: 8px 0; }
+
+/* Nomes fixos à esquerda; a linha do tempo ocupa o resto e rola para o lado quando não cabe. */
+/* Mês novo carregando: o anterior fica apagado no lugar (sem mudar o tamanho do cartão). */
+.occupancy-chart.is-stale { opacity: 0.45; pointer-events: none; }
+.occupancy-chart { transition: opacity 0.15s; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; }
+.occupancy-names { display: flex; flex-direction: column; }
+.occupancy-names > div { display: flex; flex-direction: column; }
+.occupancy-axis-spacer { height: 32px; }
+.occupancy-name { height: 26px; line-height: 26px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.occupancy-name.muted { height: 24px; line-height: 24px; color: var(--muted); }
+/* Nome da filial por cima da linha toda, sem alargar a coluna dos nomes das poltronas. */
+.occupancy-branch { height: 26px; width: 0; overflow: visible; line-height: 30px; font-size: 13px; font-weight: 700; color: var(--teal-dark);
+  white-space: nowrap; position: relative; z-index: 2; }
+.occupancy-branch-spacer { display: block; height: 26px; }
+
+.occupancy-scroll { overflow-x: auto; }
+.occupancy-track { position: relative; min-width: calc(var(--days) * 20px); }
+.occupancy-axis { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); height: 32px; align-items: end;
+  text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.15; }
+.occupancy-axis small { display: block; font-size: 9px; font-weight: 500; }
+.occupancy-axis .today { color: var(--teal-dark); font-weight: 800; }
+.occupancy-row { height: 26px; display: flex; align-items: center; }
+
+/* A linha de cada poltrona: um traço reto que muda de verde para vermelho nos dias ocupados. */
+.occupancy-line { display: flex; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; }
+.occupancy-segment { display: block; height: 100%; border: 0; padding: 0; margin: 0; border-radius: 0; flex: none; }
+button.occupancy-segment { cursor: pointer; }
+.occupancy-segment:hover, .occupancy-segment:focus-visible { filter: brightness(0.82); outline: none; }
+
+/* Hoje: traço vertical por cima de todas as linhas. */
+.occupancy-now { position: absolute; top: 28px; bottom: 22px; width: 2px; margin-left: -1px; background: var(--teal-dark);
+  border-radius: 1px; opacity: 0.55; pointer-events: none; z-index: 1; }
+
+.occupancy-free { height: 24px; align-items: center; color: #2f7a4c; font-weight: 700; }
+.occupancy-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+/* Agenda da semana (estilo da agenda do celular): dias no topo, uma linha por poltrona com barras coloridas. */
+.cal { --gutter: 64px; margin-top: 14px; transition: opacity 0.15s; font-family: 'Roboto', 'Outfit', sans-serif; }
+.cal.is-stale { opacity: 0.45; pointer-events: none; }
+.cal-row { display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr)); column-gap: 4px; align-items: center; }
+.cal-gutter { grid-column: 1; color: #70757a; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-days { position: sticky; top: 0; z-index: 2; padding-bottom: 8px; background: var(--surface, #fff); }
+.cal-day { display: grid; justify-items: center; gap: 2px; color: #3c4043; }
+.cal-day small { font-size: 12px; font-weight: 600; color: #70757a; }
+.cal-day b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 22px; font-weight: 400; }
+.cal-day.today small { color: #1a73e8; }
+.cal-day.today b { background: #1a73e8; color: #fff; font-weight: 500; }
+.cal-body { position: relative; display: grid; gap: 5px; padding: 8px 0 10px; border-top: 1px solid #e3e6e8; border-bottom: 1px solid #e3e6e8; }
+.cal-body > div { display: grid; gap: 5px; }
+.cal-branch { margin-top: 4px; color: #0f4f57; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cal-row > .cal-free { height: 30px; }
+.cal-bar { display: block; height: 30px; min-width: 0; padding: 0 8px; border: 0; border-radius: 6px; color: #fff; font: inherit; font-size: 13px;
+  font-weight: 600; line-height: 30px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+button.cal-bar { cursor: pointer; transition: filter 0.15s, transform 0.15s; }
+button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.cal-bar.light { color: #202124; }
+.cal-bar.blocked { background: repeating-linear-gradient(135deg, #dadce0 0 8px, #e8eaed 8px 16px) !important; color: #3c4043; }
+.cal-free-count span:not(.cal-gutter) { text-align: center; color: #188038; font-size: 13px; font-weight: 700; }
+.cal-free-count span.today { color: #1a73e8; }
+.cal-moves { align-items: start; padding-top: 10px; }
+.cal-moves .cal-gutter { white-space: normal; line-height: 1.25; }
+.cal-moves-day { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.cal-move { display: grid; min-width: 0; padding: 5px 7px; border: 0; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700;
+  line-height: 1.2; text-align: left; cursor: pointer; overflow-wrap: anywhere; hyphens: auto; }
+.cal-move small { font-size: 11px; font-weight: 500; opacity: 0.85; }
+.cal-move.delivery { background: #12727d; color: #fff; }
+.cal-move.pickup { background: #f57c00; color: #fff; }
+.cal-move:hover { filter: brightness(1.06); }
+
+/* Falta receber: contorno pontilhado na barra (além do 💲 no texto). */
+/* Sem massagem: aviso pequeno embaixo do número da poltrona. */
+.cal-gutter.no-massage small { display: block; color: #b3261e; font-size: 9px; font-weight: 800; line-height: 1.1; white-space: normal; }
+/* Legenda das cores. */
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; color: #3c4043; font-size: 12px; font-weight: 600; }
+.cal-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend i { width: 14px; height: 14px; border-radius: 4px; }
+.cal-legend i.blocked { background: repeating-linear-gradient(45deg, #dadce0 0 4px, #f1f3f4 4px 8px); }
+.cal-legend i.free { background: #fff; box-shadow: inset 0 0 0 1px #dadce0; }
+/* Quantas entregas (amarelo) e retiradas (vermelho) no dia. */
+.cal-moves-count { display: flex; gap: 4px; }
+.cal-moves-count b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 12px; }
+.cal-moves-count b.delivery { background: #d3ecee; color: #0b4a51; }
+.cal-moves-count b.pickup { background: #fde3c8; color: #8a4500; }
+
+.cal-move em { display: block; margin-top: 2px; font-style: normal; font-weight: 800; }
+.occupancy-add { display: inline-flex; align-items: center; gap: 6px; height: 38px; white-space: nowrap; }
+
+/* Deslizar para o lado: a semana acompanha o dedo e a nova entra deslizando. */
+.cal { touch-action: pan-y; user-select: none; transition: transform 0.15s ease-out, opacity 0.15s; cursor: grab; }
+.cal:active { cursor: grabbing; }
+.cal.slide-next { animation: cal-in-next 0.28s ease-out; }
+.cal.slide-prev { animation: cal-in-prev 0.28s ease-out; }
+@keyframes cal-in-next { from { opacity: 0.2; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+@keyframes cal-in-prev { from { opacity: 0.2; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cal.slide-next, .cal.slide-prev { animation: none; } }
+
+/* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
+@media (max-width: 700px) {
+  .cal { --gutter: 44px; }
+  .cal-row { column-gap: 2px; }
+  .cal-gutter { font-size: 9px; letter-spacing: -0.02em; text-overflow: clip; }
+  .cal-day b { width: 32px; height: 32px; font-size: 17px; }
+  /* No celular a barra quebra em duas linhas para o "falta receber" aparecer inteiro. */
+  .cal-bar { height: auto; min-height: 26px; padding: 4px 5px; font-size: 11px; line-height: 1.25; border-radius: 5px; white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .occupancy-controls { width: 100%; }
+  .occupancy-controls .occupancy-branch-pill { flex: 1 1 100%; }
+  .occupancy-add { flex: 1 1 auto; justify-content: center; }
+  .cal-row > .cal-free { height: 26px; }
+  .cal-move { padding: 4px 3px; font-size: 9px; }
+  .cal-move small { font-size: 8px; }
+  .cal-moves .cal-gutter { font-size: 9px; }
+}

@@ -1,0 +1,367 @@
+/* Conversas no visual do WhatsApp (só desta página). */
+.wa {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  height: calc(100vh - 250px);
+  min-height: 520px;
+  overflow: hidden;
+  border: 1px solid #e9edef;
+  border-radius: 14px;
+  background: #fff;
+}
+.wa-list { overflow-y: auto; border-right: 1px solid #e9edef; }
+.wa-demo, .wa-system {
+  margin: 12px 12px 4px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fff6d6;
+  color: #54656f;
+  font-size: 12.5px;
+  text-align: center;
+}
+.wa-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+.wa-filters button {
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 99px;
+  background: #f0f2f5;
+  color: #667781;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wa-filters button.selected { background: #e7fce3; color: #008069; }
+.wa-empty { padding: 30px; color: #667781; text-align: center; }
+.wa-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 0 0 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.wa-row:hover { background: #f5f6f6; }
+.wa-row.active { background: #f0f2f5; }
+.wa-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+}
+.wa-row-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid #e9edef;
+}
+.wa-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.wa-row-top strong { overflow: hidden; color: #111b21; font-size: 15.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.wa-row-top small { flex: none; color: #667781; font-size: 12px; }
+.wa-row-top small.unread { color: #25d366; font-weight: 700; }
+.wa-preview { overflow: hidden; color: #667781; font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.wa-ticks { color: #53bdeb; }
+.wa-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.wa-state { font-size: 12px; font-weight: 700; }
+.wa-state.ai { color: #00a884; }
+.wa-state.help { color: #e8603c; }
+.wa-state.human { color: #008069; }
+
+.wa-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #efeae2;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.wa-placeholder { display: grid; flex: 1; place-items: center; color: #667781; }
+.wa-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #008069;
+  color: #fff;
+}
+.wa-chat-head .wa-state { padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.92); }
+.wa-back { display: none; border: 0; background: transparent; color: #fff; }
+.wa-chat-title { display: grid; flex: 1; min-width: 0; }
+.wa-chat-title strong { font-size: 16px; }
+.wa-chat-title small { color: #d9fdd3; font-size: 12px; }
+.wa-assign {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 99px;
+  background: #00a884;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wa-assign.outline { background: #fff; color: #008069; }
+.wa-thread { display: flex; flex: 1; flex-direction: column; gap: 3px; padding: 14px 7%; overflow-y: auto; }
+.wa-system { align-self: center; max-width: 520px; margin-bottom: 8px; background: #ffeecd; }
+.wa-bubble {
+  position: relative;
+  max-width: min(520px, 78%);
+  padding: 6px 9px 6px;
+  border-radius: 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+.wa-bubble.first { margin-top: 8px; }
+.wa-bubble.in { align-self: flex-start; background: #fff; }
+.wa-bubble.out { align-self: flex-end; background: #d9fdd3; }
+.wa-bubble.in.first { border-top-left-radius: 0; }
+.wa-bubble.out.first { border-top-right-radius: 0; }
+.wa-author { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 700; }
+.wa-bubble p { margin: 0; color: #111b21; font-size: 14.5px; line-height: 1.4; }
+.wa-meta { display: block; margin-top: 1px; color: #667781; font-size: 11px; text-align: right; }
+.wa-composer { display: grid; gap: 8px; padding: 10px 14px 14px; background: #f0f2f5; }
+.wa-as { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #667781; font-size: 12px; }
+.wa-as button { padding: 4px 11px; border: 1px solid transparent; border-radius: 99px; background: #fff; font-size: 12.5px; font-weight: 600; }
+.wa-as button.on { border-color: #b8c3c8; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.wa-note { margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff; color: #667781; font-size: 13px; text-align: center; }
+.wa-input { display: flex; gap: 8px; }
+.wa-input input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: #111b21;
+  font-size: 15px;
+}
+.wa-input input:focus-visible { outline: 2px solid #00a884; }
+.wa-input button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #00a884;
+  color: #fff;
+}
+.wa-input button:disabled { opacity: 0.55; }
+
+/* Celular: uma coluna por vez, nada rola para o lado. */
+@media (max-width: 760px) {
+  .wa { grid-template-columns: 1fr; height: calc(100vh - 210px); }
+  .wa-chat { display: none; }
+  .wa.wa-open .wa-list { display: none; }
+  .wa.wa-open .wa-chat { display: flex; }
+  .wa-back { display: block; }
+  .wa-chat-head { flex-wrap: wrap; }
+  .wa-chat-head .wa-state { order: 3; }
+  .wa-thread { padding: 12px 10px; }
+  .wa-bubble { max-width: 85%; }
+}
+.wa-state.closed { color: #8696a0; }
+.wa-error { background: #fde8e4; color: #a3392a; }
+.wa-assign:disabled { opacity: 0.6; }
+.wa-number { color: #667781; font-weight: 400; font-size: 13px; }
+.wa-stage {
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; width: fit-content;
+  margin-top: 4px; padding: 3px 10px; border-radius: 99px;
+  background: #e3f4f2; color: #12727d; font-size: 12.5px; font-weight: 700;
+}
+.wa-chat-title .wa-stage { margin: 2px 0 0; font-size: 13px; }
+.wa-chat-title .wa-chat-meta { display: block; color: #667781; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-chat-meta .wa-state { font-weight: 700; }
+.wa-stage.start { background: #e3f2fb; color: #027eb5; }
+.wa-stage.waiting { background: #fff3d6; color: #8a5a00; }
+.wa-stage.done { background: #e3f6ea; color: #1f7a4a; }
+.wa-stage.stopped { background: #fde8e4; color: #a3392a; }
+.wa-input.locked input { background: #eceff1; cursor: not-allowed; }
+.wa-text { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.wa-text a { color: #027eb5; text-decoration: underline; }
+.wa-text code { font-family: ui-monospace, monospace; }
+.wa-photo { display: block; margin-bottom: 6px; color: inherit; text-decoration: none; }
+.wa-photo img { display: block; width: 260px; max-width: 100%; border-radius: 8px; }
+.wa-photo span { display: block; margin-top: 4px; font-size: 14px; }
+
+/* O que a Isa não soube responder aparece na lista, sem precisar abrir a conversa. */
+.wa-problem { display: grid; gap: 2px; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: #fde8e4; text-align: left; }
+.wa-problem strong { color: #b8321f; font-size: 12px; }
+.wa-problem span { overflow: hidden; color: #5b2a22; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Pergunta que a Isa não soube responder, em vermelho dentro da conversa; mensagem escolhida para responder. */
+.wa-bubble.in { cursor: pointer; }
+.wa-bubble.missed { background: #fde8e4; }
+.wa-missed-tag { display: block; margin-bottom: 2px; color: #b8321f; font-size: 12px; font-weight: 700; }
+.wa-bubble.chosen { box-shadow: 0 0 0 2px #00a884; }
+.wa-quote { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #fff; }
+.wa-quote div { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.wa-quote strong { color: #00a884; font-size: 12.5px; }
+.wa-quote span { overflow: hidden; color: #667781; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.wa-quote button { display: grid; place-items: center; border: 0; background: transparent; color: #8696a0; cursor: pointer; }
+
+/* Arquivos enviados pela equipe (foto, vídeo, áudio e PDF) e o botão de anexo. */
+.wa-video { display: block; width: 260px; max-width: 100%; margin-bottom: 4px; border-radius: 6px; }
+.wa-audio { display: block; width: 260px; max-width: 100%; margin-bottom: 4px; }
+.wa-file { display: block; max-width: 260px; margin-bottom: 4px; padding: 10px 12px; overflow: hidden; border-radius: 6px; background: rgba(0, 0, 0, 0.06); color: #111b21; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.wa-attach { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #54656f; cursor: pointer; }
+.wa-attach:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Situação clicável e resumo do atendimento. */
+.wa-state-link { padding: 0; border: 0; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.wa-summary dl { display: grid; gap: 0; margin: 8px 0 0; }
+.wa-summary dl div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid #edf2f1; }
+.wa-summary dt { color: #667781; }
+.wa-summary dd { margin: 0; color: #111b21; font-weight: 600; }
+.wa-summary-alert { display: grid; gap: 2px; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fde8e4; color: #5b2a22; }
+.wa-summary-alert strong { color: #b8321f; }
+
+/* Resumo do atendimento tirado das mensagens. */
+.wa-summary-meta { margin: 0 0 12px; color: #667781; font-size: 13px; }
+.wa-recap { display: grid; gap: 10px; max-height: min(60vh, 520px); overflow: auto; }
+.wa-recap h3 { margin: 0 0 4px; color: #667781; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.wa-recap p, .wa-recap ul { margin: 0; color: #111b21; font-size: 14px; line-height: 1.45; }
+.wa-recap ul { padding-left: 18px; }
+.wa-recap-box { padding: 12px 14px; border-radius: 12px; background: #f4f6f6; }
+.wa-recap-next { padding: 12px 14px; border-radius: 12px; background: #e3f4ef; }
+.wa-recap-next h3 { color: #0b6b52; }
+.wa-recap-next p { color: #0b3d30; font-weight: 600; }
+.wa-recap .wa-summary-alert { margin: 0; display: block; }
+.wa-recap .wa-summary-alert h3 { color: #b8321f; }
+
+/* Análise da IA no resumo do atendimento. */
+.wa-ai { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #f1effd; }
+.wa-ai h3 { color: #4535b8; font-size: 13px; text-transform: none; letter-spacing: 0; }
+.wa-ai h4 { margin: 0 0 2px; color: #5b4bd6; font-size: 11.5px; font-weight: 700; text-transform: uppercase; }
+.wa-ai .wa-summary-alert { margin: 0; }
+.wa-ai .wa-summary-alert h4 { color: #b8321f; }
+.wa-ai-loading { color: #667781 !important; font-style: italic; }
+
+/* Resumo do atendimento: o modal inteiro rola com folga. */
+.wa-summary { max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.wa-summary .wa-recap { max-height: none; flex: 1; min-height: 0; overscroll-behavior: contain; }
+
+/* Gravar áudio (como no WhatsApp Web). */
+.wa-input .wa-mic { background: #00a884; color: #fff; }
+.wa-recording { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 44px; padding: 0 6px 0 4px; border-radius: 22px; background: #fff; }
+.wa-input .wa-recording button { width: 40px; height: 40px; }
+.wa-input .wa-recording .wa-recording-trash { background: transparent; color: #8696a0; }
+.wa-input .wa-recording .wa-recording-send { margin-left: auto; background: #00a884; color: #fff; }
+.wa-recording-dot { width: 10px; height: 10px; border-radius: 50%; background: #e53935; animation: wa-rec 1s ease-in-out infinite alternate; }
+.wa-recording-time { color: #111b21; font-variant-numeric: tabular-nums; }
+.wa-recording-label { color: #8696a0; font-size: 14px; }
+@keyframes wa-rec { from { opacity: 1; } to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .wa-recording-dot { animation: none; } }
+
+/* Computador: a conversa cabe na tela (rola só dentro) e o campo de digitar fica sempre visível embaixo. */
+@media (min-width: 901px) {
+  .wa { height: calc(100vh - 260px); min-height: 480px; }
+  .wa-list, .wa-chat { min-height: 0; }
+  .wa-thread { min-height: 0; }
+  .wa-chat-head, .wa-composer { flex: none; }
+}
+
+/* Botão de recolher os contatos: só no computador. */
+.wa-list-toggle { display: none; }
+
+@media (min-width: 901px) {
+  /* Título enxuto para a conversa ganhar altura. */
+  .page-heading.wa-page-heading { margin-bottom: 16px; }
+  /* A conversa usa toda a largura da tela. */
+  .content:has(.wa) { max-width: none; }
+  .page-heading.wa-page-heading h1 { font-size: 28px; }
+  .wa { position: relative; height: calc(100vh - 250px); min-height: 520px; grid-template-columns: 360px minmax(0, 1fr); }
+  .wa.wa-list-hidden { grid-template-columns: 0 minmax(0, 1fr); }
+  .wa.wa-list-hidden .wa-list { visibility: hidden; border-right: 0; }
+  .wa-list-toggle {
+    position: absolute; z-index: 5; top: 50%; left: 360px; display: grid; place-items: center; width: 28px; height: 56px;
+    margin: -28px 0 0 -14px; border: 1px solid #dfe7e5; border-radius: 99px; background: #fff; color: #12727d;
+    box-shadow: 0 4px 12px rgba(15, 63, 68, 0.12); cursor: pointer; transition: background 0.2s;
+  }
+  .wa-list-toggle:hover { background: #e3f4f2; }
+  .wa.wa-list-hidden .wa-list-toggle { left: 14px; }
+  .wa-thread { padding: 18px 6%; }
+
+  /* Resumo do atendimento: mais espaço, títulos claros e rolagem para ler tudo. */
+  .modal.wa-summary { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 60px); overflow: hidden; }
+  .wa-summary .modal-head { padding: 24px 30px 18px; }
+  .wa-summary-meta { margin: 0; padding: 14px 30px; border-bottom: 1px solid #edf2f1; background: #f7faf9; color: #55696f; font-size: 13.5px; line-height: 1.5; }
+  .wa-summary .wa-recap { gap: 14px; padding: 20px 30px 28px; overflow-y: auto; }
+  .wa-recap h3 { margin-bottom: 8px; font-size: 12.5px; letter-spacing: 0.06em; }
+  .wa-recap p, .wa-recap ul { font-size: 14.5px; line-height: 1.6; }
+  .wa-recap ul { display: grid; gap: 4px; }
+  .wa-recap-box, .wa-recap-next, .wa-ai, .wa-recap .wa-summary-alert { padding: 16px 18px; border-radius: 14px; }
+  .wa-ai { gap: 12px; border: 1px solid #e3defb; }
+  .wa-ai h3 { font-size: 15px; }
+  .wa-ai > div { padding-top: 10px; border-top: 1px solid rgba(91, 75, 214, 0.12); }
+  .wa-recap-next { border: 1px solid #c6e8dc; }
+  .wa-recap-next p { font-size: 15px; }
+}
+
+/* Computador: a conversa ocupa a tela inteira, encostada no topo branco e de lado a lado. */
+@media (min-width: 901px) {
+  .content:has(.wa) { max-width: none; padding: 0; }
+  .page-heading.wa-page-heading { display: none; }
+  .wa { height: calc(100vh - 68px); min-height: 480px; border: 0; border-radius: 0; }
+  .wa-list { border-right: 1px solid #e4ecea; }
+}
+
+/* Topo da conversa mais bonito e legível (computador). */
+@media (min-width: 901px) {
+  .wa-chat-head { gap: 16px; padding: 14px 22px; background: linear-gradient(135deg, #0f6b5c 0%, #008069 100%); }
+  .wa-chat-title { gap: 6px; }
+  .wa-chat-title strong { font-size: 18px; letter-spacing: -0.01em; }
+  .wa-chat-title strong .wa-number { color: rgba(255, 255, 255, 0.85); font-size: 14px; }
+  .wa-chat-title .wa-chat-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: rgba(255, 255, 255, 0.88); font-size: 13px; white-space: normal; }
+  .wa-chat-head .wa-state-link { padding: 4px 12px; border-radius: 99px; background: #fff; color: #0f6b5c; font-size: 12.5px; text-decoration: none; }
+  .wa-chat-head .wa-state-link:hover { background: #e3f4f2; }
+  .wa-chat-title .wa-stage { justify-self: start; margin: 0; padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.16);
+    color: #fff; font-size: 12.5px; font-weight: 700; }
+  .wa-assign { padding: 10px 18px; font-size: 14px; }
+}
+
+/* "Pediu ajuda" em destaque: primeiro filtro, em coral. */
+.wa-filters .wa-filter-help { background: #fdebe6; color: #c4532c; font-weight: 800; }
+.wa-filters .wa-filter-help.selected { background: linear-gradient(135deg, #f0907e, #d65f4b); color: #fff; box-shadow: 0 6px 14px rgba(214, 95, 75, 0.3); }
+
+/* Telefone na mensagem: clicar abre o WhatsApp da pessoa. */
+.wa-text .wa-phone { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 1px; border-radius: 99px; background: #d9fdd3;
+  color: #0b7a3e; font-weight: 700; text-decoration: none; box-shadow: inset 0 0 0 1px #9fe0b0; white-space: nowrap; }
+.wa-text .wa-phone::before { content: ''; width: 13px; height: 13px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.wa-text .wa-phone:hover { background: #c4f5bb; }
+
+/* "Veio de" no cabeçalho verde da conversa: sem fundo branco, só a letra branca. */
+.wa-chat-head .lead-origin-chip, .wa-chat-head .lead-origin-chip.unknown { background: transparent; color: #fff; border-color: transparent; padding-left: 0; }
+.wa-chat-head .lead-origin-chip * { color: #fff; }
+
+/* Topo da conversa enxuto (computador, 25/11/2026): mais estreito, tudo numa linha abaixo do nome. */
+@media (min-width: 901px) {
+  .wa-chat-head { gap: 12px; padding: 8px 18px; }
+  .wa-chat-title { gap: 3px; }
+  .wa-chat-title strong { font-size: 16px; }
+  .wa-chat-title strong .wa-number { font-size: 13px; }
+  .wa-chat-title .wa-chat-meta { flex-wrap: nowrap; gap: 8px; font-size: 12.5px; }
+  .wa-chat-head .wa-state-link { padding: 2px 10px; font-size: 12px; }
+  .wa-chat-title .wa-stage { padding: 2px 10px; font-size: 12px; white-space: nowrap; }
+  .wa-chat-head .lead-origin-chip { margin: 0; padding: 0; font-size: 12px; white-space: nowrap; }
+  .wa-assign { padding: 7px 14px; font-size: 13px; }
+}

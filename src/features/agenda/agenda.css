@@ -1,0 +1,203 @@
+/* Agenda com o mesmo visual do app: limpa, colorida e fácil de ler. */
+.agenda-today-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.agenda-today-tiles > div { display: grid; gap: 2px; padding: 18px 20px; border-radius: 16px; color: #fff; }
+.agenda-today-tiles .delivery { background: var(--teal-dark); }
+.agenda-today-tiles .pickup { background: var(--coral); }
+.agenda-today-tiles strong { font-size: 32px; line-height: 1.1; }
+.agenda-today-tiles small { color: rgba(255, 255, 255, 0.88); font-size: 13px; font-weight: 600; }
+.agenda-today-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 6px; border-radius: 50%; background: #fff; }
+.agenda-today-tiles .delivery .agenda-today-icon { color: var(--teal-dark); }
+.agenda-today-tiles .pickup .agenda-today-icon { color: var(--coral); }
+
+.agenda-calendar-nav button { border-radius: 99px !important; }
+.agenda-calendar-day { border-radius: 12px !important; }
+.agenda-calendar-day.selected { background: var(--teal-dark) !important; color: #fff !important; }
+.agenda-calendar-day.today:not(.selected) { box-shadow: inset 0 0 0 1.5px var(--teal); }
+.agenda-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; color: #fff !important; font-size: 11px; font-weight: 700; }
+.agenda-count.delivery { background: var(--teal) !important; }
+.agenda-count.pickup { background: var(--coral) !important; }
+.agenda-legend small { color: #a9b3b6; }
+
+.agenda-empty { display: grid; justify-items: center; gap: 4px; padding: 30px 16px; color: var(--teal); text-align: center; }
+.agenda-empty strong { color: var(--ink); font-size: 16px; }
+.agenda-empty span { color: var(--muted); }
+
+.agenda-city-heading h3 { color: var(--teal-dark); }
+.agenda-city-heading span { padding: 2px 10px; border-radius: 99px; background: var(--teal-dark); color: #fff; font-size: 12px; font-weight: 700; }
+.agenda-item { display: flex !important; gap: 14px; padding: 14px 16px !important; border: 1px solid #e7efed !important; border-radius: 14px !important; background: #fff; }
+.agenda-item-time { display: grid; justify-items: center; align-content: start; gap: 8px; width: 54px; flex: none; }
+.agenda-item-time strong { font-size: 16px; }
+.agenda-item.delivery .agenda-item-time strong { color: var(--teal-dark); }
+.agenda-item.pickup .agenda-item-time strong { color: #c4532c; }
+.agenda-kind-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+.agenda-kind-icon.delivery { background: #e5f4f5; color: var(--teal-dark); }
+.agenda-kind-icon.pickup { background: #fde5dc; color: #c4532c; }
+.agenda-item-body { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.agenda-item-status { padding: 2px 9px; border-radius: 99px; background: #f4f6f6; }
+.agenda-item-status.past { background: #fde8e4; }
+.agenda-note { margin-top: 14px; color: var(--muted); font-size: 12px; text-align: center; }
+
+/* Calendário em modal, aberto pelo ícone ao lado do dia. */
+.agenda-layout { grid-template-columns: 1fr !important; }
+.agenda-day-title { display: flex; align-items: center; gap: 10px; }
+.agenda-calendar-modal { display: grid; gap: 12px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; }
+.agenda-calendar-modal .agenda-calendar { margin: 0; }
+
+/* Cartões de Entregas e Retiradas clicáveis. */
+.agenda-today-tiles > button { display: grid; gap: 2px; padding: 18px 20px; border: 3px solid transparent; border-radius: 16px; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.agenda-today-tiles > button.delivery { background: var(--teal-dark); }
+.agenda-today-tiles > button.pickup { background: var(--coral); }
+.agenda-today-tiles > button.selected { border-color: rgba(255, 255, 255, 0.8); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15); }
+.agenda-today-tiles > button strong { font-size: 32px; line-height: 1.1; }
+.agenda-today-tiles > button small { color: rgba(255, 255, 255, 0.9); font-size: 13px; font-weight: 600; }
+.agenda-today-tiles > button em { color: rgba(255, 255, 255, 0.75); font-size: 11.5px; font-style: normal; }
+.agenda-today-tiles > button.delivery .agenda-today-icon { color: var(--teal-dark); }
+.agenda-today-tiles > button.pickup .agenda-today-icon { color: var(--coral); }
+
+/* ---------- Computador: agenda mais limpa, com hierarquia clara (o celular não muda) ---------- */
+@media (min-width: 901px) {
+  /* Cartões de hoje: ícone grande à esquerda, número em destaque e a explicação embaixo. */
+  .dashboard-shell .agenda-today-tiles { gap: 18px; margin-bottom: 22px; }
+  .dashboard-shell .agenda-today-tiles > button {
+    position: relative; overflow: hidden; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto auto;
+    column-gap: 18px; row-gap: 2px; align-items: center; padding: 22px 26px; border: 0; border-radius: 20px;
+    box-shadow: 0 10px 26px rgba(15, 63, 68, 0.14); transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .dashboard-shell .agenda-today-tiles > button.delivery { background: linear-gradient(135deg, #1a9baa 0%, #0f5f68 100%); }
+  .dashboard-shell .agenda-today-tiles > button.pickup { background: linear-gradient(135deg, #f0907e 0%, #d65f4b 100%); }
+  .dashboard-shell .agenda-today-tiles > button::after {
+    content: ''; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255, 255, 255, 0.1);
+  }
+  .dashboard-shell .agenda-today-tiles > button:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(15, 63, 68, 0.2); }
+  .dashboard-shell .agenda-today-tiles > button.selected { box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(18, 114, 125, 0.35), 0 16px 34px rgba(15, 63, 68, 0.2); }
+  .dashboard-shell .agenda-today-tiles > button.pickup.selected { box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(232, 116, 97, 0.4), 0 16px 34px rgba(15, 63, 68, 0.2); }
+  .dashboard-shell .agenda-today-icon { grid-row: 1 / 4; width: 64px; height: 64px; margin: 0; border-radius: 18px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12); }
+  .dashboard-shell .agenda-today-icon svg { width: 28px; height: 28px; }
+  .dashboard-shell .agenda-today-tiles > button strong { font-family: 'Outfit', sans-serif; font-size: 42px; line-height: 1; }
+  .dashboard-shell .agenda-today-tiles > button small { font-size: 15px; }
+  .dashboard-shell .agenda-today-tiles > button em { font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.4); }
+
+  /* Painel do dia */
+  .dashboard-shell .agenda-day-panel { padding: 28px 30px; border-radius: 20px; }
+  .dashboard-shell .agenda-day-heading h2 { font-size: 26px; text-transform: capitalize; }
+  .dashboard-shell .agenda-day-heading p { font-size: 14px; }
+  .dashboard-shell .agenda-day-summary { gap: 10px; margin-bottom: 26px; }
+  .dashboard-shell .agenda-day-summary span { padding: 8px 14px; border-radius: 99px; font-size: 13.5px; }
+  .dashboard-shell .agenda-day-summary span:nth-child(1) { background: #e3f4f2; color: #12727d; }
+  .dashboard-shell .agenda-day-summary span:nth-child(2) { background: #fdebe6; color: #c4532c; }
+  .dashboard-shell .agenda-day-summary strong { color: inherit; font-size: 15px; }
+
+  /* Cidade: título com o número de serviços em destaque legível. */
+  .dashboard-shell .agenda-city-group + .agenda-city-group { margin-top: 30px; }
+  .dashboard-shell .agenda-city-heading { align-items: center; padding-bottom: 10px; border-bottom: 2px solid #e4ecea; }
+  .dashboard-shell .agenda-city-heading h3 { font-size: 19px; color: #1f3340; }
+  .dashboard-shell .agenda-city-heading h3::before { content: '📍 '; }
+  .dashboard-shell .agenda-city-heading span { padding: 4px 12px; background: #e3f4f2; color: #12727d; font-size: 12.5px; }
+
+  /* Serviço: faixa de horário colorida à esquerda e o conteúdo organizado. */
+  .dashboard-shell .agenda-item {
+    margin-top: 14px; gap: 0; padding: 0 !important; overflow: hidden; border-radius: 16px !important;
+    box-shadow: 0 1px 2px rgba(15, 63, 68, 0.04); transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .dashboard-shell .agenda-item:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 12px 28px rgba(15, 63, 68, 0.1); }
+  .dashboard-shell .agenda-item-time { width: 112px; padding: 20px 10px; gap: 10px; align-content: center; }
+  .dashboard-shell .agenda-item.delivery .agenda-item-time { background: #e3f4f2; }
+  .dashboard-shell .agenda-item.pickup .agenda-item-time { background: #fdebe6; }
+  .dashboard-shell .agenda-item-time strong { font-family: 'Outfit', sans-serif; font-size: 26px; }
+  .dashboard-shell .agenda-kind-icon { width: 44px; height: 44px; background: #fff !important; box-shadow: 0 4px 10px rgba(15, 63, 68, 0.08); }
+  .dashboard-shell .agenda-item-body { gap: 4px; padding: 16px 20px; }
+  .dashboard-shell .agenda-item-top { margin-bottom: 4px; }
+  .dashboard-shell .agenda-kind { padding: 3px 10px; border-radius: 99px; font-size: 12px; }
+  .dashboard-shell .agenda-item-status { padding: 4px 12px; font-size: 12px; }
+  .dashboard-shell .agenda-item h4 { margin: 0 0 2px; font-size: 18px; color: #1f3340; }
+  .dashboard-shell .agenda-item p { margin-top: 0; color: #55696f; font-size: 13.5px; }
+  .dashboard-shell .agenda-item-footer { align-items: center; margin-top: 12px; padding-top: 12px; font-size: 13px; }
+  .dashboard-shell .agenda-item-footer a { padding: 6px 12px; border-radius: 99px; background: #f1f7f6; }
+  .dashboard-shell .agenda-item-footer a::before { content: '📞 '; }
+  .dashboard-shell .agenda-open { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 99px; background: #12727d; color: #fff; }
+  .dashboard-shell .agenda-item.pickup .agenda-open { background: #d65f4b; }
+  .dashboard-shell .agenda-empty { padding: 50px 16px; }
+  .dashboard-shell .agenda-note { font-size: 13px; }
+}
+
+/* Nome com telefone ao lado: só no computador (no celular fica como antes). */
+.agenda-item-person { display: none; }
+@media (min-width: 901px) {
+  .dashboard-shell .agenda-item h4 { display: none; }
+  .dashboard-shell .agenda-item-footer a { display: none; }
+  .agenda-item-person { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 6px; }
+  .agenda-item-initials { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 800;
+    background: linear-gradient(135deg, #1fb0bf, #12727d); box-shadow: 0 4px 10px rgba(18, 114, 125, 0.25); }
+  .agenda-item.pickup .agenda-item-initials { background: linear-gradient(135deg, #f0907e, #d65f4b); box-shadow: 0 4px 10px rgba(214, 95, 75, 0.25); }
+  .agenda-item-person strong { color: #1f3340; font-family: 'Outfit', sans-serif; font-size: 21px; letter-spacing: -0.01em; }
+  .agenda-item-phone { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 99px; background: #f1f7f6;
+    color: #12727d; font-size: 13.5px; font-weight: 700; transition: background 0.15s; }
+  .agenda-item-phone::before { content: '📞'; font-size: 12px; }
+  .agenda-item-phone:hover { background: #e3f4f2; }
+
+  /* Card com mais personalidade: faixa do horário em degradê e brilho suave. */
+  .dashboard-shell .agenda-item { position: relative; border-color: #e1ebe9 !important; }
+  .dashboard-shell .agenda-item::after { content: ''; position: absolute; right: -60px; top: -60px; width: 180px; height: 180px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(26, 155, 170, 0.08), transparent 70%); pointer-events: none; }
+  .dashboard-shell .agenda-item.pickup::after { background: radial-gradient(circle, rgba(232, 116, 97, 0.1), transparent 70%); }
+  .dashboard-shell .agenda-item.delivery .agenda-item-time { background: linear-gradient(180deg, #e3f4f2 0%, #cfeeea 100%); }
+  .dashboard-shell .agenda-item.pickup .agenda-item-time { background: linear-gradient(180deg, #fdebe6 0%, #fbd9cf 100%); }
+  .dashboard-shell .agenda-item-time strong { font-size: 30px; }
+  .dashboard-shell .agenda-item p { padding-left: 54px; }
+  .dashboard-shell .agenda-item-footer { justify-content: flex-end; }
+  .dashboard-shell .agenda-item-footer > span:first-child:empty { display: none; }
+  .dashboard-shell .agenda-item-footer > span:first-child { margin-right: auto; }
+
+  /* Abrir pedido: botão grande e claro. */
+  .dashboard-shell .agenda-open { gap: 8px; padding: 11px 22px; font-size: 14.5px; box-shadow: 0 6px 16px rgba(18, 114, 125, 0.25); transition: transform 0.15s; }
+  .dashboard-shell .agenda-item.pickup .agenda-open { box-shadow: 0 6px 16px rgba(214, 95, 75, 0.25); }
+  .dashboard-shell .agenda-item:hover .agenda-open { transform: translateX(3px); }
+  .dashboard-shell .agenda-open svg { width: 16px; height: 16px; }
+}
+
+/* Turno ou "A combinar" (palavras) menores que o horário, para caber na coluna sem quebrar. */
+.agenda-item-time strong.is-word { font-size: 12.5px; line-height: 1.2; text-align: center; }
+.dashboard-shell .agenda-item-time strong.is-word { font-size: 17px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+
+/* Calendário em destaque, sempre à vista ao lado do dia (computador). No celular continua no ícone. */
+.agenda-calendar-inline { display: none; }
+@media (min-width: 1101px) {
+  .agenda-layout.agenda-with-calendar { grid-template-columns: minmax(0, 1fr) minmax(380px, 440px) !important; align-items: start; gap: 22px; }
+  .agenda-calendar-inline { display: block; position: sticky; top: 16px; }
+  .agenda-calendar-inline .agenda-calendar { margin: 0; padding: 22px; border: 2px solid #cfe9e6; box-shadow: 0 14px 34px rgba(18, 114, 125, 0.12);
+    background: linear-gradient(180deg, #ffffff 0%, #f4fbfa 100%); }
+  .agenda-calendar-inline .agenda-calendar-heading h2 { font-size: 22px; }
+  .agenda-calendar-inline .agenda-calendar-day { min-height: 58px; font-size: 15px; font-weight: 700; }
+  .agenda-calendar-inline .agenda-count { min-width: 22px; height: 22px; font-size: 12px; }
+  .agenda-day-title .finance-date-icon { display: none; }
+}
+
+/* Dia escolhido no calendário: número em branco e os contadores com fundo branco (leitura sempre clara). */
+.agenda-calendar-day.selected .agenda-calendar-number { color: #fff !important; }
+.agenda-calendar-day.selected .agenda-count.delivery { background: #fff !important; color: var(--teal-dark) !important; }
+.agenda-calendar-day.selected .agenda-count.pickup { background: #fff !important; color: #c4532c !important; }
+
+/* Agenda em destaque no celular (igual ao app). */
+.agenda-open-button { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 16px;
+  border: 1.5px solid var(--teal); background: #eaf6f6; color: var(--teal-dark); text-align: left; cursor: pointer; }
+.agenda-open-button > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.agenda-open-button strong { font-size: 15px; }
+.agenda-open-button small { color: #6b7280; font-size: 12.5px; }
+.agenda-open-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--teal-dark); color: #fff; }
+@media (min-width: 1101px) { .agenda-open-button { display: none; } }
+
+/* Coluna do dia estreita (computador com a agenda ao lado, entre ~1100 e ~1500px): o cartão empilha em vez de cortar. */
+.agenda-day-panel { container-type: inline-size; }
+.agenda-city-heading { flex-wrap: wrap; gap: 6px 10px; }
+@container (max-width: 560px) {
+  .dashboard-shell .agenda-item { flex-direction: column; }
+  .dashboard-shell .agenda-item-time { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; width: auto;
+    padding: 10px 16px; gap: 12px; }
+  .dashboard-shell .agenda-item-time strong { font-size: 22px; }
+  .dashboard-shell .agenda-item-time strong.is-word { font-size: 16px; }
+  .dashboard-shell .agenda-kind-icon { width: 34px; height: 34px; }
+  .dashboard-shell .agenda-item-body { padding: 14px 16px; }
+  .dashboard-shell .agenda-item p { padding-left: 0; overflow-wrap: anywhere; }
+  .agenda-item-person strong { font-size: 18px; overflow-wrap: anywhere; }
+  .dashboard-shell .agenda-item-top, .dashboard-shell .agenda-item-footer { flex-wrap: wrap; gap: 8px; }
+}

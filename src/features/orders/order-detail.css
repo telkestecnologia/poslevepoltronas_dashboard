@@ -1,0 +1,344 @@
+/* Acompanhamento do pedido: página própria com coluna de ações e coluna de consulta. */
+.od { display: grid; gap: 18px; }
+
+.od-back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 7px;
+  border: 0; background: transparent; padding: 6px 2px; color: var(--teal-dark); font-size: 13px; font-weight: 700;
+}
+.od-back:hover { color: var(--teal); }
+
+.od-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.od-header-main { display: grid; gap: 6px; min-width: 0; }
+.od-header h1 { font-size: 30px; letter-spacing: -0.04em; color: var(--ink); font-weight: 650; overflow-wrap: anywhere; }
+.od-header p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 13px; }
+.od-dot { color: #c2cfd0; }
+.od-header-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.order-status.od-status { font-size: 12px; padding: 8px 13px; }
+
+.od-notice {
+  display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px; border-radius: 12px;
+  border: 1px solid #cfe6e3; background: #f1f9f8; color: #2f6b70; font-size: 13px; line-height: 1.55;
+}
+.od-notice svg { flex: none; margin-top: 1px; }
+.od-notice.warning { border-color: #f2dec7; background: #fff8ef; color: #8a5f33; }
+.od-notice.danger { border-color: #f4cfc6; background: #fdf0ec; color: #a2412f; }
+
+/* Etapas: linha horizontal com marcas, a atual em destaque. */
+.od-steps {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+  list-style: none; margin: 0; padding: 18px 20px; background: #fff; border: 1px solid var(--line); border-radius: 14px;
+}
+.od-steps li { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: 12px; }
+.od-step-dot {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: #eef4f3; color: #8a9ca0; font-size: 12px; font-weight: 800; border: 2px solid transparent;
+}
+.od-steps li.done .od-step-dot { background: var(--teal); color: #fff; }
+.od-steps li.current .od-step-dot { background: #fff; color: var(--teal-dark); border-color: var(--teal); box-shadow: 0 0 0 4px rgba(26, 155, 170, 0.14); }
+.od-step-text { display: grid; gap: 2px; min-width: 0; }
+.od-step-text strong { font-size: 12px; color: #8a9ca0; font-weight: 650; line-height: 1.3; }
+.od-step-text small { font-size: 11px; color: #a7b4b6; }
+.od-steps li.done strong { color: #4f7f7c; }
+.od-steps li.current strong { color: var(--ink); font-weight: 800; }
+.od-steps li.current small { color: var(--coral); font-weight: 700; }
+
+.od-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.od-main, .od-side { display: grid; gap: 18px; min-width: 0; }
+.od-side { position: sticky; top: 18px; }
+
+.od-card { display: grid; gap: 14px; padding: 20px 22px; }
+.od-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.od-card-head > div { display: grid; gap: 5px; }
+.od-card h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--ink); font-weight: 650; }
+.od-card h2 svg { color: var(--teal); }
+.od-card-head p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.od-side-title { font-size: 12px !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted) !important; font-family: 'Inter', sans-serif !important; font-weight: 800 !important; }
+.od-count { margin-left: 4px; padding: 3px 9px; border-radius: 99px; background: #fff2e9; color: #b87a4e; font-size: 11px; font-family: 'Inter', sans-serif; font-weight: 800; }
+
+/* Próximo passo: a ação principal do pedido. */
+.panel.od-next { border-color: #bfe0dc; background: linear-gradient(180deg, #f3fbfa, #fff 70%); }
+.od-next-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.od-next-form .button { min-height: 43px; }
+.panel.od-finished { grid-template-columns: auto 1fr; align-items: center; color: #4f8a66; border-color: #d4e5ce; background: #f3faf3; }
+.od-finished p { color: #6a8a75; font-size: 13px; margin-top: 3px; }
+
+/* Entrega e retirada. */
+.od-schedule { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.od-schedule-item { display: grid; gap: 3px; padding: 14px 16px; border-radius: 12px; background: #f1f9f8; border: 1px solid #d7ecea; }
+.od-schedule-item.pickup { background: #fdf4f1; border-color: #f4dcd4; }
+.od-schedule-item small { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-dark); }
+.od-schedule-item.pickup small { color: #b25a46; }
+.od-schedule-item strong { font-family: 'Outfit', sans-serif; font-size: 19px; color: var(--ink); text-transform: capitalize; }
+.od-schedule-item span { font-size: 13px; color: var(--muted); }
+.od-schedule-arrow { color: #b4c4c5; }
+.od-stock-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #8a5f33; background: #fff8ef; border-radius: 9px; padding: 9px 12px; }
+
+.od-address { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.od-address > div { display: grid; gap: 3px; min-width: 0; }
+.od-address small, .od-facts dt { color: var(--muted); font-size: 11px; }
+.od-address strong { color: var(--ink); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.od-address span { color: var(--muted); font-size: 12px; }
+
+.od-collapse { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.od-collapse-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  border: 0; background: #fafcfc; padding: 12px 14px; text-align: left; color: var(--teal-dark);
+}
+.od-collapse-toggle span { display: grid; gap: 2px; }
+.od-collapse-toggle strong { font-size: 13px; color: var(--ink); }
+.od-collapse-toggle small { font-size: 12px; color: var(--muted); }
+.od-collapse-body { display: grid; gap: 12px; padding: 14px; border-top: 1px solid var(--line); }
+
+/* O painel de fotos já traz seu título; dentro do cartão ele não precisa da linha de separação. */
+.od-evidence > .order-section { border-top: 0; padding-top: 0; }
+
+/* Problemas. */
+.od-issue-form { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: #fdf6f3; border: 1px solid #f4dcd4; }
+.od-issue-form textarea, .od-resolve input {
+  width: 100%; border: 1px solid #dce6e5; border-radius: 10px; background: #fff; color: var(--ink); outline: none; padding: 10px 12px; resize: vertical;
+}
+.od-issue-form textarea:focus, .od-resolve input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26, 155, 170, 0.13); }
+.od-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.od-issue { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.od-issue.open { border-color: #f2d3c2; background: #fffaf7; }
+.od-issue-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.od-issue-head strong { color: var(--ink); font-size: 14px; }
+.od-issue p { font-size: 13px; color: #4f6268; line-height: 1.55; }
+.od-issue small { color: var(--muted); font-size: 11px; }
+.od-resolution { padding-top: 6px; border-top: 1px dashed var(--line); }
+.od-resolve { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 4px; }
+.od-resolve input { min-height: 40px; }
+
+/* Lateral. */
+.od-customer-name { font-family: 'Outfit', sans-serif; font-size: 18px; color: var(--ink); overflow-wrap: anywhere; }
+.od-contact { display: flex; flex-wrap: wrap; gap: 8px; }
+.od-contact-link {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 10px;
+  background: #edf5f4; color: var(--teal-dark); font-size: 13px; font-weight: 700;
+}
+.od-contact-link:hover { background: #e2f0ee; }
+.od-contact-link.whatsapp { background: #e7f7ee; color: #1f7a4a; }
+.od-facts { display: grid; gap: 10px; margin: 0; }
+.od-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.od-facts dd { margin: 0; color: var(--ink); font-size: 13px; font-weight: 600; text-align: right; }
+.od-money { padding-top: 12px; border-top: 1px solid var(--line); }
+.od-total dt { color: var(--ink) !important; font-size: 13px !important; font-weight: 700; }
+.od-total dd { font-family: 'Outfit', sans-serif; font-size: 20px; color: var(--teal-dark); }
+.od-sandbox { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.od-select {
+  width: 100%; min-height: 43px; border: 1px solid #dce6e5; border-radius: 10px; background: #fff; color: var(--ink); padding: 0 12px;
+}
+.od-select:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26, 155, 170, 0.13); }
+.od-courier-name { color: var(--ink); font-weight: 650; font-size: 14px; }
+
+.od-timeline { list-style: none; margin: 0; padding: 0; display: grid; max-height: 520px; overflow-y: auto; }
+.od-timeline li { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+.od-timeline li:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 16px; bottom: 0; width: 2px; background: #e6eeed; }
+.od-timeline-dot { width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; background: #cfe3e2; border: 3px solid #fff; box-shadow: 0 0 0 1px #cfe3e2; }
+.od-timeline li:first-child .od-timeline-dot { background: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+.od-timeline li.tone-done .od-timeline-dot { background: #6b9a6b; box-shadow: 0 0 0 1px #6b9a6b; }
+.od-timeline li.tone-problem .od-timeline-dot { background: var(--coral); box-shadow: 0 0 0 1px var(--coral); }
+.od-timeline li.tone-closed .od-timeline-dot { background: #a3b0b3; box-shadow: 0 0 0 1px #a3b0b3; }
+.od-timeline li div { display: grid; gap: 2px; }
+.od-timeline strong { font-size: 13px; color: var(--ink); }
+.od-timeline small { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.od-timeline p { margin-top: 4px; font-size: 12px; color: #4f6268; background: #f6f9f8; border-radius: 8px; padding: 7px 9px; }
+
+@media (max-width: 1100px) {
+  .od-layout { grid-template-columns: minmax(0, 1fr); }
+  .od-side { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .od-header h1 { font-size: 25px; }
+  .od-steps { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .od-side { grid-template-columns: minmax(0, 1fr); }
+  .od-next-form, .od-resolve { grid-template-columns: minmax(0, 1fr); }
+  .od-schedule { grid-template-columns: minmax(0, 1fr); }
+  .od-schedule-arrow { display: none; }
+  .od-address { flex-direction: column; align-items: flex-start; }
+  .od-card { padding: 18px 16px; }
+}
+.od-count.resolved { background: #edf7ee; color: #5c9b73; }
+
+/* Comunicado ao cliente ("saindo para entrega"), no topo do card de fotos do entregador. */
+.od-notice { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; padding: 14px 16px; border-radius: 12px; background: #fff4ec; }
+.od-notice-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: #f47a52; color: #fff; }
+.od-notice strong { display: block; margin-bottom: 2px; }
+.od-notice p { margin: 0; color: var(--ink); line-height: 1.45; }
+
+/* Linha do tempo colorida e didática: cada tipo de acontecimento tem sua cor (as mesmas do app). */
+.od-timeline li { --kind: #127a84; --kind-soft: #e5f4f5; }
+.od-timeline li.kind-order, .od-tl-chip.kind-order { --kind: #e0703f; --kind-soft: #fdeee6; }
+.od-timeline li.kind-payment, .od-tl-chip.kind-payment { --kind: #2e9b5f; --kind-soft: #e5f5ec; }
+.od-timeline li.kind-delivery, .od-tl-chip.kind-delivery { --kind: #2f7fd0; --kind-soft: #e6f0fb; }
+.od-timeline li.kind-problem, .od-tl-chip.kind-problem { --kind: #d4412d; --kind-soft: #fde8e4; }
+.od-timeline li.kind-done, .od-tl-chip.kind-done { --kind: #1f8a5b; --kind-soft: #e3f3ea; }
+.od-timeline li.kind-closed { --kind: #7b8a8f; --kind-soft: #eef1f2; }
+.od-timeline li .od-timeline-dot, .od-timeline li:first-child .od-timeline-dot { background: var(--kind); box-shadow: 0 0 0 1px var(--kind); }
+.od-timeline li:first-child .od-timeline-dot { transform: scale(1.3); }
+.od-timeline li:not(:last-child)::after { background: var(--kind-soft); width: 3px; }
+.od-timeline li > div { padding: 9px 11px; border-radius: 10px; background: var(--kind-soft); }
+.od-timeline p { background: rgba(255, 255, 255, 0.7); }
+.od-tl-kind { color: var(--kind); font-size: 10.5px; font-style: normal; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+.od-tl-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.od-tl-chip { padding: 3px 9px; border-radius: 99px; background: var(--kind-soft); color: var(--kind); font-size: 11.5px; font-weight: 700; }
+
+/* Etapas da entrega e da retirada: botão das fotos já feitas e a janela com elas. */
+.od-step-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.od-media-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 99px;
+  background: #e6f4f5; color: #127a84; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.od-media-button:hover { background: #d3eced; }
+.od-media-modal { width: min(100%, 760px); }
+.od-media-body { padding: 8px 22px 22px; }
+.od-early { margin-top: 4px; }
+
+/* Carrossel de fotos e vídeos numa janela; a foto só abre em tela cheia ao clicar. */
+.media-carousel { width: min(100%, 640px); }
+.media-carousel-body { display: grid; justify-items: center; gap: 12px; padding: 18px 22px 22px; }
+.media-carousel-stage { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #1f2b30; }
+.media-carousel-photo { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.media-carousel-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media-carousel-expand { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 0, 0, 0.45); color: #fff; }
+.media-carousel-video { width: 100%; height: 100%; background: #000; }
+.media-carousel-arrow { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -20px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: #2a3236; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+.media-carousel-arrow.left { left: 10px; } .media-carousel-arrow.right { right: 10px; }
+.media-carousel-arrow:disabled { opacity: 0; pointer-events: none; }
+.media-carousel-dots { display: flex; gap: 6px; }
+.media-carousel-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: #e7e6e2; cursor: pointer; }
+.media-carousel-dots button.on { width: 20px; background: #1a9baa; }
+.media-carousel-caption { margin: 0; color: #7a8287; font-size: 13px; }
+.media-fullscreen { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(0, 0, 0, 0.92); cursor: zoom-out; }
+.media-fullscreen img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
+.media-fullscreen-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #fff; cursor: pointer; }
+
+/* Dia e horário discreto, ao lado do nome da etapa (igual ao "Ver fotos"). */
+.od-step-head { flex-wrap: wrap; }
+.od-step-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.od-step-when { color: #7a8287; font-size: 13px; }
+.od-early-modal { width: min(100%, 420px); }
+.od-extend-help { margin: -8px 0 0; padding: 10px 12px; border-radius: 10px; background: #eef7f5; color: #2f5a5f; line-height: 1.45; }
+.od-time-error { margin: -12px 0 0; color: #b3412f; }
+/* Calendário em pt-BR dentro da janela: aberto no fluxo (a janela rola), não por cima dela. */
+.od-early-modal .overview-rentals-date { font-size: 12px; color: #40535e; gap: 8px; min-width: 0; }
+.od-early-modal .overview-rentals-date-trigger { min-height: 46px; padding: 0 14px; border-color: #dce6e5; border-radius: 10px; font-size: 14px; }
+.od-early-modal .overview-rentals-calendar { position: static; width: 100%; max-width: none; margin-top: 4px; box-shadow: none; }
+
+/* Nome da etapa que abre e fecha o conteúdo. */
+.od-step-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #127a84; cursor: pointer; }
+.od-step-toggle .eyebrow { color: inherit; }
+
+/* Dia e horário da etapa atual em laranja. */
+.od-media-button.now { background: #fef0ea; color: #f47a52; }
+.od-media-button.now:hover { background: #fde2d6; }
+
+/* Setinha da etapa num circulinho que pulsa (laranja na etapa atual) e "Alterar" em cima de Dia e horário. */
+.od-pulse { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #1a9baa; color: #fff;
+  animation: od-pulse 1.4s ease-in-out infinite; }
+.od-pulse.now { background: #f47a52; }
+.od-pulse.open { animation: none; }
+@keyframes od-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) { .od-pulse { animation: none; } }
+.od-change { display: grid; line-height: 1.1; text-align: left; }
+.od-change small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; }
+
+/* Etapa atual com o fundo laranja-clarinho, o mesmo do botão Alterar; o botão fica branco. */
+.od-evidence.now { background: #fef0ea; border-color: #fbd9c9; }
+.od-evidence.now .od-media-button.now { background: #fff; }
+
+/* Card da etapa atual: linha laranja ao redor e pulsando de leve enquanto está fechado (igual ao app). */
+.od-evidence.now { border: 1.5px solid #f47a52; }
+.od-evidence.pulsing { animation: od-card-pulse 1.8s ease-in-out infinite; }
+@keyframes od-card-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.012); opacity: 0.88; } }
+@media (prefers-reduced-motion: reduce) { .od-evidence.pulsing { animation: none; } }
+
+.od-corner-chevron { justify-self: end; align-self: end; display: grid; place-items: center; width: 26px; height: 26px; margin-left: auto; border: 0;
+  border-radius: 50%; background: #1a9baa; color: #fff; cursor: pointer; }
+.od-corner-chevron.now { background: #f47a52; }
+
+/* Enquanto carrega, o espaço já tem o tamanho da foto (a janela não muda de tamanho). */
+.media-carousel-stage.loading { background: #f6f5f2; color: #7a8287; font-size: 14px; }
+
+/* Poltrona da Pós Leve ao lado do nome do cliente. */
+.od-name { display: flex; align-items: center; gap: 12px; }
+.od-name img { width: 44px; height: 60px; object-fit: contain; flex: none; }
+.od-name img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; }
+.od-name img { object-fit: contain; background: #fff; border: 1px solid #e7e6e2; }
+
+/* Símbolo do logo ao lado do nome; situação ao lado do total; cards das etapas que abrem ao clicar. */
+.od-name img { width: 56px; height: 56px; padding: 6px; border-radius: 14px; object-fit: contain; background: #fff; border: 1px solid #e7e6e2; }
+.od-price-status { margin-left: 8px; font-size: 12px; vertical-align: middle; }
+.od-evidence.clickable { cursor: pointer; }
+.od-evidence-body { cursor: default; display: grid; gap: 12px; }
+.od-attendance .od-step-dot.failed { background: #a3392a; color: #fff; }
+/* Etapas do atendimento (sem pedido). */
+.od-attendance ol { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.od-attendance li { display: flex; align-items: flex-start; gap: 12px; }
+.od-attendance li span:last-child { display: grid; gap: 2px; }
+.od-attendance li small { color: #7a8287; }
+.od-attendance .od-step-dot { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #e7e6e2; color: #7a8287; font-weight: 700; font-size: 13px; }
+.od-attendance .od-step-dot.done { background: #1a9baa; color: #fff; }
+.od-attendance .od-step-dot.current { background: #f47a52; color: #fff; }
+.od-attendance li.failed strong { color: #a3392a; }
+
+/* Ficha do cliente: botão no topo do pedido e a janela com tudo do pedido. */
+.od-ficha-button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 0; border-radius: 99px;
+  background: #fdebe6; color: #c4532c; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+.od-ficha-button:hover { background: #fbd9cf; transform: translateY(-1px); }
+.od-ficha-body { display: grid; gap: 18px; padding: 22px 26px 28px; }
+.od-ficha-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: #6b7f86; font-size: 13.5px; }
+.od-ficha-body section { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid #e4ecea; border-radius: 14px; background: #fff; }
+.od-ficha-body h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: #12727d; font-family: 'Inter', sans-serif; font-size: 13px;
+  font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.od-ficha-contact { display: flex; flex-wrap: wrap; gap: 10px; }
+.od-ficha-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; margin: 0; }
+.od-ficha-grid dt { color: #6b7f86; font-size: 12.5px; }
+.od-ficha-grid dd { margin: 2px 0 0; color: #1f3340; font-size: 15px; font-weight: 600; text-transform: none; }
+.od-ficha-total dd { color: #12727d; font-size: 18px; font-weight: 800; }
+.od-ficha-address { display: grid; gap: 2px; margin: 0; }
+.od-ficha-address strong { color: #1f3340; font-size: 15px; }
+.od-ficha-address span { color: #6b7f86; font-size: 13.5px; }
+.od-ficha .order-map-button { justify-self: start; }
+
+/* Entrega e retirada como frase (computador): faixa escura, tipografia grande, valores sublinhados à mão. */
+.od-logistics-statement { display: none; }
+@media (min-width: 901px) {
+  .od .od-logistics-card { display: none; }
+  .od-logistics-statement { position: relative; display: grid; gap: 14px; overflow: hidden; padding: 28px 32px; border-radius: 18px;
+    background: #0f4f57; box-shadow: 0 14px 34px rgba(11, 79, 87, 0.22); color: #fff; }
+  .od-logistics-statement::after { content: '🚚'; position: absolute; right: 18px; bottom: -34px; font-size: 150px; opacity: 0.07;
+    filter: grayscale(1) brightness(3); pointer-events: none; }
+  .od-logistics-statement small { display: inline-flex; align-items: center; gap: 7px; color: #8fd3cc; font-size: 13px; font-weight: 700; }
+  .od-logistics-statement p { position: relative; z-index: 1; margin: 0; max-width: 880px; color: #fff; font-family: 'Outfit', sans-serif;
+    font-size: 27px; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
+  .od-logistics-statement mark { padding: 0 2px; background: linear-gradient(transparent 68%, rgba(243, 209, 107, 0.55) 68%, rgba(243, 209, 107, 0.55) 92%, transparent 92%);
+    color: #fff; font-weight: 700; text-transform: none; }
+  .od-logistics-statement mark.back { background: linear-gradient(transparent 68%, rgba(232, 116, 97, 0.6) 68%, rgba(232, 116, 97, 0.6) 92%, transparent 92%); }
+  .od-logistics-stock { color: rgba(255, 255, 255, 0.75); font-size: 13px; font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+  .od-logistics-where { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.82); font-size: 14px; }
+  .od-logistics-where span { display: inline-flex; align-items: center; gap: 7px; }
+  .od-logistics-where a { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 99px; background: #fff; color: #0f4f57;
+    font-weight: 700; font-size: 14px; transition: transform 0.15s; }
+  .od-logistics-where a:hover { transform: translateY(-1px); }
+}
+
+/* Topo do pedido (v2): nome em destaque, selos pequenos numa linha, detalhes discretos; Ficha é a ação principal. */
+.od-header.od-top { align-items: center; gap: 20px; margin-top: 6px; padding: 18px 22px; background: #fff; border: 1px solid #ebe6d4;
+  border-radius: 20px; box-shadow: 0 6px 18px rgba(31, 51, 64, 0.06); }
+.od-top .od-header-main { gap: 10px; }
+.od-top-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.od-top-tags .order-status.od-status { padding: 5px 12px; font-size: 12.5px; font-weight: 700; box-shadow: none; }
+.od .od-top-tags .od-manual-tag { margin: 0; padding: 4px 12px; border-width: 1.5px; font-size: 12.5px; letter-spacing: 0; }
+.od-header.od-top p.od-top-meta { gap: 6px 18px; font-size: 13.5px; color: #6b7a7d; }
+.od-top-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.od-top-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.od-top-actions .od-ficha-button.od-top-ficha { padding: 12px 22px; border-radius: 14px; background: linear-gradient(135deg, #f0907e, #d65f4b);
+  color: #fff; font-size: 15px; box-shadow: 0 8px 20px rgba(214, 95, 75, 0.28); }
+.od-top-actions .od-ficha-button.od-top-ficha:hover { background: linear-gradient(135deg, #f59a88, #c4532c); }
+.od-top-actions .icon-button.od-top-refresh { width: 40px; height: 40px; border: 0; background: transparent; color: #7a8b8e; border-radius: 12px; }
+.od-top-actions .icon-button.od-top-refresh:hover { background: #eef5f4; color: #12727d; }
+@media (max-width: 640px) {
+  .od-header.od-top { padding: 14px; }
+  .od-top-actions { width: 100%; }
+  .od-top-actions .od-ficha-button.od-top-ficha { flex: 1; justify-content: center; }
+}
