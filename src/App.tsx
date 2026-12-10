@@ -11,6 +11,7 @@ import { OrderDetailPage } from './features/orders/OrderDetailPage'
 import { AgendaPage } from './features/agenda/AgendaPage'
 import { ManualOrderPage } from './features/orders/ManualOrderPage'
 import { AiContextPage } from './features/ai/AiContextPage'
+import { WhatsAppConnectionCard } from './features/ai/WhatsAppConnectionCard'
 import { NewPayments } from './features/finance/NewPayments'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { AiAlertsTab, NotificationsPage } from './features/notifications/NotificationsPage'
@@ -133,6 +134,8 @@ function App() {
           onSelect={id => navigate('conversations', { id: id ?? undefined, replace: Boolean(route.id) })} />}
         {page === 'payments' && <PaymentsPricingPage credentials={session.credentials} />}
         {page === 'profile' && <ProfilePage credentials={session.credentials} onCredentialsChanged={session.login} partner={partner} />}
+        {/* Só o administrador conecta o WhatsApp (o backend também confere). */}
+        {page === 'ai' && !partner && <WhatsAppConnectionCard credentials={session.credentials} />}
         {page === 'ai' && !showLoading && !pageError && <AiContextPage {...aiPage} credentials={session.credentials}
           onOpenConversation={id => navigate('conversations', { id })} alerts={<AiAlertsTab credentials={session.credentials} />} />}
         {page === 'notifications' && !showLoading && !pageError && notificationsPage.settings && (
