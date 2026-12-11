@@ -430,7 +430,13 @@ export type WhatsAppConnectionView = {
   verifiedName: string | null; businessApp: boolean; connectedAt: string | null; connectedByName: string | null
   historyStatus: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'DECLINED' | null; historyProgress: number
   syncDeadline: string | null; problemCode: string | null; problemMessage: string | null
+  templates?: WhatsAppTemplateStatus[]
 }
+/**
+ * Modelo de mensagem que o sistema cria sozinho na conta conectada. status: o da Meta (APPROVED, PENDING, REJECTED,
+ * PAUSED, DISABLED), FAILED quando a Meta recusou criar (reason diz o motivo) ou WAITING antes da primeira conferência.
+ */
+export type WhatsAppTemplateStatus = { name: string; label: string; status: string; reason: string | null }
 /** Dados públicos para abrir a janela da Meta (state amarra a conclusão a esta tentativa). */
 export type WhatsAppConnectStart = { state: string; appId: string; configId: string; graphApiVersion: string }
 export type WhatsAppConnectComplete = {
@@ -627,6 +633,9 @@ export const api = {
     request<WhatsAppConnectionView>(credentials, '/whatsapp-connection', { method: 'POST', body: JSON.stringify(body) }),
   retryWhatsAppSync: (credentials: string) =>
     request<WhatsAppConnectionView>(credentials, '/whatsapp-connection/sync', { method: 'POST' }),
+  /** Confere de novo os modelos de mensagem na Meta e tenta criar agora os que ela recusou. */
+  retryWhatsAppTemplates: (credentials: string) =>
+    request<WhatsAppConnectionView>(credentials, '/whatsapp-connection/templates', { method: 'POST' }),
   disconnectWhatsApp: (credentials: string) =>
     request<WhatsAppConnectionView>(credentials, '/whatsapp-connection', { method: 'DELETE' }),
   asaasAccount: (credentials: string, branchId: string) =>
