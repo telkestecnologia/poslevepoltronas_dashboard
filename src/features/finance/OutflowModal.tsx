@@ -35,6 +35,8 @@ const METHODS = [['PIX', 'Pix'], ['DINHEIRO', 'Dinheiro'], ['CARTAO', 'Cartão']
 const ALL = '__todas__'
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const todayIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' })
+/** Mesmo dia daqui a um ano: limite do lançamento futuro (previsto), igual ao backend. */
+const yearAheadIso = () => { const [y, m, d] = todayIso().split('-'); return `${Number(y) + 1}-${m}-${d}` }
 
 /** "70,00" → 7000 centavos. Aceita "70", "70,5", "1.200,00". */
 function toCents(text: string) {
@@ -113,7 +115,10 @@ export function OutflowModal({ credentials, branches, onClose, onSaved, kind = '
           {METHODS.map(([value, label]) => <button type="button" key={value} aria-pressed={method === value}
             className={method === value ? 'selected' : ''} onClick={() => setMethod(value)}>{label}</button>)}
         </fieldset>
-        <label>Dia da {noun}<input type="date" value={date} max={todayIso()} required onChange={event => setDate(event.target.value)} /></label>
+        <label>Dia da {noun}<input type="date" value={date} max={yearAheadIso()} required onChange={event => setDate(event.target.value)} /></label>
+        {/* Dia futuro: aparece no mês dele, mas só entra no saldo acumulado quando a data chegar. */}
+        {date > todayIso() && <small className="field-help">Dia futuro: a {noun} fica prevista. Aparece no mês dela, mas só entra
+          no saldo acumulado quando a data chegar.</small>}
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose} disabled={saving}>Cancelar</button>
           <button type="submit" className="button primary" disabled={saving}>
