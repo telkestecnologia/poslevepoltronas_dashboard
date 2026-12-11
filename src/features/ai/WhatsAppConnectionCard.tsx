@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Bot, CheckCircle2, MessageCircle, RefreshCw, Smartphone, Unlink, UserCheck } from 'lucide-react'
-import { api, type WhatsAppConnectionView } from '../../api'
+import { api, type WhatsAppConnectionView, type WhatsAppTemplateStatus } from '../../api'
 import { announceSaved } from '../../components/SavedToast'
 import { dateTimeLabel } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
@@ -14,6 +14,44 @@ const HISTORY_LABEL: Record<string, string> = {
   DECLINED: 'não autorizado no celular',
 }
 
+const TEMPLATE_LABEL: Record<string, { text: string; tone: 'ok' | 'wait' | 'bad' }> = {
+  APPROVED: { text: 'Aprovado', tone: 'ok' },
+  PENDING: { text: 'Em análise na Meta', tone: 'wait' },
+  WAITING: { text: 'Aguardando', tone: 'wait' },
+  IN_APPEAL: { text: 'Em recurso', tone: 'wait' },
+  REJECTED: { text: 'Recusado pela Meta', tone: 'bad' },
+  FAILED: { text: 'Não foi criado', tone: 'bad' },
+  PAUSED: { text: 'Pausado pela Meta', tone: 'bad' },
+  DISABLED: { text: 'Desativado pela Meta', tone: 'bad' },
+}
+
+/** Modelos de mensagem (código de acesso, recibo, avisos do pedido): o sistema cria e a Meta analisa. */
+function TemplateList({ templates, busy, onRetry }: { templates: WhatsAppTemplateStatus[]; busy: boolean; onRetry: () => void }) {
+  const approved = templates.filter(item => item.status === 'APPROVED').length
+  const failed = templates.some(item => TEMPLATE_LABEL[item.status]?.tone === 'bad')
+  return <div className="wa-templates">
+    <div className="wa-templates-head">
+      <div>
+        <h3>Mensagens automáticas</h3>
+        <p>{approved === templates.length ? 'Todas aprovadas pela Meta: código de acesso, recibo e avisos do pedido já saem por este número.'
+          : `${approved} de ${templates.length} aprovadas. O sistema criou as mensagens na conta e a Meta costuma aprovar em algumas horas.`}</p>
+      </div>
+      {failed && <button type="button" className="wa-link" disabled={busy} onClick={onRetry}>
+        <RefreshCw size={14} /> {busy ? 'Conferindo...' : 'Tentar de novo'}</button>}
+    </div>
+    <ul>
+      {templates.map(item => {
+        const label = TEMPLATE_LABEL[item.status] ?? { text: item.status, tone: 'wait' as const }
+        return <li key={item.name}>
+          <span>{item.label}</span>
+          <span className={`wa-template-status ${label.tone}`}>{label.text}</span>
+          {item.reason && label.tone === 'bad' && <small>{item.reason}</small>}
+        </li>
+      })}
+    </ul>
+  </div>
+}
+
 /**
  * WhatsApp da Isa: o administrador conecta o número da locadora pela janela da Meta. Na Coexistência o número segue no
  * app WhatsApp Business do celular; o que a equipe responde por lá entra nas conversas e pausa a Isa naquele cliente.
@@ -21,7 +59,7 @@ const HISTORY_LABEL: Record<string, string> = {
 export function WhatsAppConnectionCard({ credentials }: { credentials: string }) {
   const [view, setView] = useState<WhatsAppConnectionView | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [busy, setBusy] = useState<'' | 'connect' | 'sync' | 'disconnect'>('')
+  const [busy, setBusy] = useState<'' | 'connect' | 'sync' | 'templates' | 'disconnect'>('')
   const [error, setError] = useState('')
   // Trava no mesmo instante do clique: o botão desabilitado só vale depois de a tela redesenhar.
   const lock = useRef(false)
@@ -39,7 +77,7 @@ export function WhatsAppConnectionCard({ credentials }: { credentials: string })
     return () => { active = false }
   }, [credentials])
 
-  async function run(kind: 'connect' | 'sync' | 'disconnect', action: () => Promise<WhatsAppConnectionView | null>) {
+  async function run(kind: 'connect' | 'sync' | 'templates' | 'disconnect', action: () => Promise<WhatsAppConnectionView | null>) {
     if (lock.current) return
     lock.current = true
     setBusy(kind)
@@ -115,6 +153,9 @@ export function WhatsAppConnectionCard({ credentials }: { credentials: string })
       {view.businessApp && view.historyStatus && <div><dt>Conversas do celular</dt>
         <dd>{HISTORY_LABEL[view.historyStatus] ?? view.historyStatus}{view.historyStatus === 'IN_PROGRESS' ? ` (${view.historyProgress}%)` : ''}</dd></div>}
     </dl>}
+
+    {view && connected && view.templates && view.templates.length > 0 && <TemplateList templates={view.templates}
+      busy={busy === 'templates'} onRetry={() => void run('templates', () => api.retryWhatsAppTemplates(credentials))} />}
 
     {loadError && <div className="wa-alert error" role="alert"><AlertTriangle size={17} aria-hidden="true" /><p>{loadError}</p></div>}
     {view?.problemMessage && <div className="wa-alert warn" role="alert"><AlertTriangle size={17} aria-hidden="true" /><p>{view.problemMessage}</p></div>}
