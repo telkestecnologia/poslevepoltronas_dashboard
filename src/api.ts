@@ -563,7 +563,10 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
     throw new ApiError(response.status, fromServer ?? message)
   }
   if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+  // Rotas void do backend (ex.: excluir saída) respondem 200 sem corpo: response.json() quebraria depois da
+  // operação já feita, e a tela não se atualizaria.
+  const body = await response.text()
+  return (body ? JSON.parse(body) : undefined) as T
 }
 
 /** Rotas públicas (sem login) do "Esqueci minha senha": código pelo WhatsApp cadastrado no perfil. */
