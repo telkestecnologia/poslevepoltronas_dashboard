@@ -80,8 +80,7 @@ export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount
       {value.discount && <div className="sd-row">
         <label className="sd-inline">Valor (R$)<input inputMode="decimal" value={discount} placeholder="0,00" onChange={event => onDiscount(event.target.value)} /></label>
         <label className="sd-inline sd-grow">Motivo<input maxLength={200} value={value.discountNote ?? ''} placeholder="Ex.: paciente da Dra. Emiliane (10%)"
-          onChange={event => onChange({ discountNote: event.target.value })} /></label></div>}
-      {value.discount && <p className="sd-tip">É só uma anotação: o cliente paga a locação + o frete do pedido. Para cobrar menos, mude o valor da locação.</p>}</div>
+          onChange={event => onChange({ discountNote: event.target.value })} /></label></div>}</div>
     {!hidePlan && <div className="sd-field"><span>Plano escolhido</span>
       <PlanPicker value={value.plan} plans={plans} onChange={plan => onChange({ plan })} />
       {context && <PlanWarnings warnings={[periodWarning(value.plan, context.start, context.end),
