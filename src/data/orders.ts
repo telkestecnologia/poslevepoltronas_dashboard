@@ -66,7 +66,7 @@ const eventLabels: Record<string, string> = {
   BALANCE_REMINDER_SENT: 'Lembrete do pagamento (2 dias antes da entrega)',
   BALANCE_EVE_REMINDER_SENT: 'Lembrete do pagamento (véspera da entrega)',
   REFERRAL_DISCOUNT: 'Desconto de indicação', PIX_DISCOUNT: 'Desconto no Pix', DISCOUNT_REMOVED: 'Desconto retirado',
-  SALE_DETAILS_UPDATED: 'Detalhes da venda', CUSTOMER_DETAILS_UPDATED: 'Ficha do cliente', CONTRACT_FILE_UPLOADED: 'Contrato anexado',
+  SALE_DETAILS_UPDATED: 'Detalhes da venda', VALUE_UPDATED: 'Valor alterado', CUSTOMER_DETAILS_UPDATED: 'Ficha do cliente', CONTRACT_FILE_UPLOADED: 'Contrato anexado',
   RESCHEDULED: 'Pedido remarcado', RESCHEDULE_HOLD: 'Poltrona reservada para a remarcação',
   RESCHEDULE_HOLD_RELEASED: 'Reserva da remarcação liberada',
   CUSTOMER_UPDATED: 'Dados do cliente atualizados', PAYMENT_LATER: 'Pagamento combinado para depois',

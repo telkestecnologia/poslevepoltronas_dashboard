@@ -837,6 +837,9 @@ export const api = {
     request<SaleDetails>(credentials, `/orders/${encodeURIComponent(id)}/sale-details`, { method: 'PUT', body: JSON.stringify(data) }),
   updateOrderCustomer: (credentials: string, id: string, data: { customerName: string; customerPhone: string; address: string; cep: string }) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/customer`, { method: 'PATCH', body: JSON.stringify(data) }),
+  /** Valor combinado pela equipe: o total passa a ser locação + frete (o link aberto é trocado por um com o valor novo). */
+  updateOrderValue: (credentials: string, id: string, data: { rentalCents: number; freightCents: number }) =>
+    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/value`, { method: 'PATCH', body: JSON.stringify(data) }),
   updateOrderNote: (credentials: string, id: string, note: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/note`, { method: 'PATCH', body: JSON.stringify({ note }) }),
   addOrderPayment: (credentials: string, id: string, data: ManualPaymentInput) =>
