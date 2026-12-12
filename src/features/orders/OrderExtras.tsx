@@ -52,6 +52,11 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
   const [method, setMethod] = useState<PaymentMethod>('PIX')
   const [paidOn, setPaidOn] = useState(todayIso())
   const [note, setNote] = useState('')
+  // Corrigir valores: aluguel e frete digitados errado no cadastro.
+  const [fixing, setFixing] = useState(false)
+  const [rental, setRental] = useState('')
+  const [freight, setFreight] = useState('')
+  const [reason, setReason] = useState('')
   const paid = order.totalPaidCents ?? 0
   const due = balanceCents(order)
   const payments = order.manualPayments ?? []
@@ -64,6 +69,21 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
       () => { setOpen(false); setAmount(''); setNote('') })
   }
 
+  const newTotal = toCents(rental) + toCents(freight)
+  const fixProblem = newTotal <= 0 ? 'Informe o valor do aluguel ou do frete.'
+    : newTotal < paid ? `O total novo fica abaixo do que já foi pago (${currency(paid)}). Desfaça um pagamento antes.` : ''
+
+  function startFix() {
+    setRental(centsInput(order.rentalCents)); setFreight(centsInput(order.freightCents)); setReason(''); setOpen(false); setFixing(true)
+  }
+
+  function saveFix() {
+    if (!window.confirm(`Corrigir o total de ${currency(order.totalCents)} para ${currency(newTotal)}? Fica registrado no histórico.`)) return
+    void perform(() => api.updateManualValues(credentials, order.id, { rentalCents: toCents(rental), freightCents: toCents(freight),
+      reason: reason.trim() || undefined }),
+    newTotal > paid ? `Valores corrigidos. Falta ${currency(newTotal - paid)}.` : 'Valores corrigidos. Pedido quitado.', () => setFixing(false))
+  }
+
   function remove(id: string, value: number) {
     if (!window.confirm(`Desfazer o pagamento de ${currency(value)}? Ele também sai do financeiro.`)) return
     void perform(() => api.removeOrderPayment(credentials, order.id, id), 'Pagamento desfeito.')
@@ -72,7 +92,7 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
   return <section className="panel od-card od-pay" aria-labelledby="od-pay-title">
     <div className="od-card-head">
       <h2 id="od-pay-title" className="od-side-title"><Wallet size={16} /> Pagamentos</h2>
-      {!open && due > 0 && !cancelled && <button type="button" className="button secondary" onClick={() => { setAmount((due / 100).toFixed(2).replace('.', ',')); setOpen(true) }}>
+      {!open && !fixing && due > 0 && !cancelled && <button type="button" className="button secondary" onClick={() => { setAmount((due / 100).toFixed(2).replace('.', ',')); setOpen(true) }}>
         Registrar pagamento</button>}
     </div>
     <div className="od-pay-summary">
@@ -81,6 +101,24 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
       <div className={due > 0 ? 'due' : cancelled ? '' : 'paid'}><small>{due > 0 ? 'Falta' : 'Situação'}</small>
         <strong>{due > 0 ? currency(due) : cancelled ? 'Cancelado' : 'Quitado'}</strong></div>
     </div>
+    <p className="od-pay-split">Aluguel {currency(order.rentalCents)} + frete {currency(order.freightCents)}
+      {!cancelled && !fixing && <button type="button" className="od-pay-fix" disabled={busy} onClick={startFix}>Corrigir valores</button>}</p>
+    {fixing && <form className="od-pay-form" onSubmit={event => { event.preventDefault(); if (!fixProblem) saveFix() }}>
+      <p className="od-note-help">Para valor digitado errado no cadastro. Os pagamentos lançados continuam; o que falta é recalculado.</p>
+      <div className="od-pay-row">
+        <label>Aluguel (R$)<input inputMode="decimal" value={rental} autoFocus onChange={event => setRental(event.target.value)} placeholder="0,00" /></label>
+        <label>Frete (R$)<input inputMode="decimal" value={freight} onChange={event => setFreight(event.target.value)} placeholder="0,00" /></label>
+      </div>
+      <label className="od-pay-reason">Motivo <span className="optional">(opcional)</span><input maxLength={200} value={reason}
+        onChange={event => setReason(event.target.value)} placeholder="Ex.: aluguel digitado no campo do frete" /></label>
+      <p className={`od-pay-preview${fixProblem ? ' bad' : ''}`}>{fixProblem
+        || `Total novo ${currency(newTotal)} • ${newTotal > paid ? `falta ${currency(newTotal - paid)}` : 'quitado'}`}</p>
+      <div className="od-actions">
+        <button type="button" className="button secondary" disabled={busy} onClick={() => setFixing(false)}>Cancelar</button>
+        <button className="button primary" disabled={busy || Boolean(fixProblem)
+          || (toCents(rental) === order.rentalCents && toCents(freight) === order.freightCents)}>Salvar valores</button>
+      </div>
+    </form>}
     {payments.length > 0 && <ul className="od-pay-list">
       {payments.map(payment => <li key={payment.id}>
         <div><strong>{currency(payment.amountCents)} • {paymentMethodLabels[payment.method] ?? payment.method}</strong>
@@ -108,6 +146,9 @@ export function ManualPaymentsCard({ credentials, order, busy, perform }: {
     </form>}
   </section>
 }
+
+/** Centavos como texto do campo ("1000,00"); zero fica vazio. */
+const centsInput = (cents: number) => cents ? (cents / 100).toFixed(2).replace('.', ',') : ''
 
 /** Selos do pedido na lista e na agenda: cadastrado à mão, quanto falta pagar e a observação interna. */
 export function OrderFlags({ order }: { order: Order }) {

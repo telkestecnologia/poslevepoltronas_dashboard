@@ -160,3 +160,11 @@
 .mo-search button { display: grid; place-items: center; border: 0; background: none; color: #8fa2a5; cursor: pointer; padding: 2px; }
 @media (max-width: 640px) { .mo-search { flex: 1 1 100%; } }
 .od-chair-swap-help { margin: 2px 0 0; }
+
+/* Pagamentos: aluguel + frete e "Corrigir valores". */
+.od-pay-split { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: 13px; color: #60737c; }
+.od-pay-fix { border: 0; background: none; padding: 0; color: #127a84; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.od-pay-fix:disabled { opacity: 0.5; cursor: default; }
+.od-pay-reason { display: grid; gap: 4px; }
+.od-pay-preview { margin: 0; font-weight: 700; color: #1f6f78; }
+.od-pay-preview.bad { color: #b3261e; }

@@ -841,6 +841,9 @@ export const api = {
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/note`, { method: 'PATCH', body: JSON.stringify({ note }) }),
   addOrderPayment: (credentials: string, id: string, data: ManualPaymentInput) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(data) }),
+  /** Corrige aluguel e frete do pedido manual (o total é recalculado; os pagamentos ficam). */
+  updateManualValues: (credentials: string, id: string, data: { rentalCents: number; freightCents: number; reason?: string }) =>
+    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/manual/values`, { method: 'PATCH', body: JSON.stringify(data) }),
   removeOrderPayment: (credentials: string, id: string, paymentId: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' }),
   couriers: (credentials: string) => request<Courier[]>(credentials, '/couriers'),
