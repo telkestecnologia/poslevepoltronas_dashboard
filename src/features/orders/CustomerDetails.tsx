@@ -3,7 +3,7 @@ import { api, type CustomerDetails, type Order, type SaleDetails } from '../../a
 import { getMessage } from '../../utils/errors'
 import { toCents } from '../../utils/money'
 import { brazilPhoneDigits, formatPhone } from '../../utils/phone'
-import { centsText, EMPTY_SALE, SaleDetailsFields, summaryRows, usePlanNames } from './SaleDetailsCard'
+import { centsText, EMPTY_SALE, SaleDetailsFields, summaryRows, usePricingPlans } from './SaleDetailsCard'
 import './manual-order.css'
 
 export const EMPTY_CUSTOMER: CustomerDetails = {
@@ -93,7 +93,7 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
   /** Na janela da Ficha do cliente: Cancelar volta para a ficha sem salvar. */
   onCancel?: () => void; inFicha?: boolean
 }) {
-  const plans = usePlanNames(credentials)
+  const plans = usePricingPlans(credentials)
   const [loaded, setLoaded] = useState(false)
   const [customer, setCustomer] = useState<CustomerDetails>(EMPTY_CUSTOMER)
   const [sale, setSale] = useState<SaleDetails>(EMPTY_SALE)
@@ -157,7 +157,7 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
     </div>
     <p className="mw-question">Detalhes da venda</p>
     <SaleDetailsFields value={sale} discount={discount} plans={plans} onChange={changes => { setSale(current => ({ ...current, ...changes })); setMessage('') }}
-      onDiscount={setDiscount} />
+      onDiscount={setDiscount} context={{ start: order.start, end: order.end, rentalCents: order.rentalCents }} />
     {message && <p className="mo-warn" role="alert">{message}</p>}
     <div className="od-actions sd-actions">
       <button type="button" className="button secondary" disabled={busy} onClick={onCancel ?? onDone}>{inFicha ? 'Cancelar' : 'Voltar ao pedido'}</button>

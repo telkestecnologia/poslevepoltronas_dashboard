@@ -101,6 +101,8 @@
 .sd-inline small { font-weight: 500; color: #60737c; }
 .sd-grow { flex: 1; min-width: 160px; }
 .sd-tip { margin: 0; font-size: 13px; color: #1f6f78; background: #e9f6f7; border-radius: 8px; padding: 8px 10px; }
+.sd-warn { display: grid; gap: 4px; font-size: 13px; color: #8a4b00; background: #fff4e5; border: 1px solid #f3c98b; border-radius: 8px; padding: 8px 10px; }
+.sd-warn p { margin: 0; line-height: 1.4; }
 .sd-ok { margin: 0; color: #1f7a4d; font-weight: 700; }
 .sd-actions { border-top: 1px solid #edf2f2; padding-top: 12px; }
 
