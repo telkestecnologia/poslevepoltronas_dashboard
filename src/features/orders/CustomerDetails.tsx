@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type CustomerDetails, type Order, type SaleDetails } from '../../api'
+import { currency } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
 import { toCents } from '../../utils/money'
 import { brazilPhoneDigits, formatPhone } from '../../utils/phone'
@@ -84,6 +85,16 @@ export function useFicha(credentials: string, orderId: string, enabled: boolean)
   return data?.id === orderId ? data : null
 }
 
+/** Mesmas regras do backend: pedido manual até terminar; do site/WhatsApp, só depois do primeiro pagamento. */
+export function valueLock(order: Pick<Order, 'source' | 'status'>): string {
+  if (['EXPIRED', 'CANCELLED'].includes(order.status)) return 'Pedido cancelado ou expirado: o valor não pode ser alterado.'
+  if (order.status === 'COMPLETED') return 'Pedido concluído: o valor não pode mais ser alterado.'
+  if (order.status === 'PAYMENT_REVIEW') return 'Pagamento em conferência: espere a conferência para mudar o valor.'
+  if (order.source !== 'MANUAL' && ['PENDING_CONTRACT', 'PENDING_PAYMENT'].includes(order.status))
+    return 'O cliente está no meio do pagamento pelo site ou pela Isa. Espere o pagamento para mudar o valor.'
+  return ''
+}
+
 /**
  * Alterar a ficha do pedido dentro do Pedido manual: dados do cliente, do local e da venda, num formulário só.
  * Ao salvar, volta para o pedido.
@@ -105,6 +116,13 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
   const [phone, setPhone] = useState(formatPhone(brazilPhoneDigits(order.customerPhone)))
   const [address, setAddress] = useState(order.address)
   const [cep, setCep] = useState(formatCep(order.postalCode ?? ''))
+  // Valor do pedido (locação e frete): o total cobrado passa a ser a soma.
+  const [rental, setRental] = useState(centsText(order.rentalCents))
+  const [freight, setFreight] = useState(centsText(order.freightCents))
+  const lock = valueLock(order)
+  const newTotal = toCents(rental) + toCents(freight)
+  const paid = order.totalPaidCents ?? 0
+  const valueChanged = !lock && (toCents(rental) !== order.rentalCents || toCents(freight) !== order.freightCents)
 
   useEffect(() => {
     let active = true
@@ -121,9 +139,13 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
     if (name.trim().length < 3) { setMessage('Informe o nome completo da cliente.'); return }
     if (digits.length !== 10 && digits.length !== 11) { setMessage('Informe o WhatsApp com DDD.'); return }
     if (!address.trim()) { setMessage('Informe o endereço de entrega.'); return }
+    if (valueChanged && toCents(rental) <= 0) { setMessage('Informe o valor da locação.'); return }
+    if (valueChanged && newTotal < paid) { setMessage(`O novo total (${currency(newTotal)}) é menor que o que o cliente já pagou (${currency(paid)}).`); return }
     setBusy(true)
     setMessage('')
     try {
+      // O valor primeiro: se for recusado (ex.: pagamento já registrado no Asaas), nada mais é salvo.
+      if (valueChanged) await api.updateOrderValue(credentials, order.id, { rentalCents: toCents(rental), freightCents: toCents(freight) })
       const sameCustomer = name.trim() === order.customerName && digits === brazilPhoneDigits(order.customerPhone)
         && address.trim() === order.address && cep.replace(/\D/g, '') === (order.postalCode ?? '').replace(/\D/g, '')
       if (!sameCustomer) await api.updateOrderCustomer(credentials, order.id, { customerName: name.trim(), customerPhone: digits, address: address.trim(), cep })
@@ -155,6 +177,18 @@ export function OrderFichaEditor({ credentials, order, onDone, onCancel, inFicha
       <label>Cidade<input value={`${order.municipalityName}/${order.municipalityUf}`} disabled /></label>
       <DeliveryPlaceFields value={customer} onChange={changeCustomer} />
     </div>
+    <p className="mw-question">Valor do pedido</p>
+    <div className="mw-grid">
+      <label>Valor da locação (R$)<input inputMode="decimal" value={rental} placeholder="0,00" disabled={!!lock}
+        onChange={event => { setRental(event.target.value); setMessage('') }} /></label>
+      <label>Frete (R$)<input inputMode="decimal" value={freight} placeholder="0,00" disabled={!!lock}
+        onChange={event => { setFreight(event.target.value); setMessage('') }} /></label>
+    </div>
+    {lock ? <p className="sd-tip">{lock}</p>
+      : <p className="sd-tip">Total: <strong>{currency(newTotal)}</strong>
+        {valueChanged && <> (antes {currency(order.totalCents)})</>}
+        {paid > 0 && <> • já pago {currency(paid)} • falta {currency(Math.max(0, newTotal - paid))}</>}
+        {valueChanged && <><br />Ao salvar, o link de pagamento em aberto é trocado por um com o valor novo.</>}</p>}
     <p className="mw-question">Detalhes da venda</p>
     <SaleDetailsFields value={sale} discount={discount} plans={plans} onChange={changes => { setSale(current => ({ ...current, ...changes })); setMessage('') }}
       onDiscount={setDiscount} context={{ start: order.start, end: order.end, rentalCents: order.rentalCents }} />
