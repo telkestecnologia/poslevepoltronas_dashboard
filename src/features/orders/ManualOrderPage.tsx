@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { api, type Branch, type Order } from '../../api'
 import { dateLabel, orderStatusLabel } from '../../data/orders'
@@ -44,15 +44,22 @@ export function ManualOrderPage({ credentials, onOpenOrder, conversationId, edit
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
   useEffect(() => { const timer = window.setTimeout(() => setTerm(search.trim()), 300); return () => window.clearTimeout(timer) }, [search])
-  const loadRecent = useCallback(() => api.orderPage(credentials, { source: 'MANUAL', search: term || undefined, summary: false }, 0, 10)
-    .then(page => setRecent(page.items)).catch(cause => setError(getMessage(cause))), [credentials])
+  // Só a resposta da busca mais recente vale: uma resposta atrasada de um termo anterior não sobrescreve a lista.
+  const latest = useRef(0)
+  const loadRecent = useCallback(() => {
+    const request = ++latest.current
+    return api.orderPage(credentials, { source: 'MANUAL', search: term || undefined, summary: false }, 0, 10)
+      .then(page => { if (request === latest.current) setRecent(page.items) })
+      .catch(cause => { if (request === latest.current) setError(getMessage(cause)) })
+  }, [credentials, term])
 
   useEffect(() => {
     let active = true
     api.branches(credentials).then(list => { if (active) setBranches(list) }).catch(cause => { if (active) setError(getMessage(cause)) })
-    void loadRecent()
     return () => { active = false }
-  }, [credentials, loadRecent])
+  }, [credentials])
+  // Lista inicial e a cada termo de busca novo.
+  useEffect(() => { void loadRecent() }, [loadRecent])
 
   // Vindo da conversa: traz o que a Isa coletou para o rascunho (com a tela de carregamento) e tira o ?conversa da URL,
   // para um F5 não buscar de novo por cima do que já foi digitado.
