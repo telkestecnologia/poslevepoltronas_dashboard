@@ -30,6 +30,27 @@ function monthStart(monthsBack: number) {
   return new Date(Date.UTC(year, month - 1 - monthsBack, 1)).toISOString().slice(0, 10)
 }
 
+/** Último dia do mês daqui a N meses (o card do mês vai até lá, para mostrar lançamentos previstos). */
+function monthEndAhead(monthsAhead: number) {
+  const [year, month] = today().split('-').map(Number)
+  return new Date(Date.UTC(year, month + monthsAhead, 0)).toISOString().slice(0, 10)
+}
+
+/** Mesmo dia daqui a um ano: limite dos lançamentos futuros, igual ao backend. */
+function yearAhead() {
+  const [year, month, day] = today().split('-')
+  return `${Number(year) + 1}-${month}-${day}`
+}
+
+/** Fim do card: até 12 meses à frente, sem passar dos 2 anos de período que o backend aceita. */
+function cardEnd(from: string, to: string) {
+  const ahead = monthEndAhead(12)
+  const [year, month, day] = from.split('-')
+  const limit = `${Number(year) + 2}-${month}-${day}`
+  const end = to > ahead ? to : ahead
+  return end > limit ? limit : end
+}
+
 function currency(cents: number) {
   return money.format(cents / 100)
 }
@@ -51,6 +72,11 @@ async function loadAllEntries(credentials: string, query: Omit<FinanceQuery, 'pa
   return entries
 }
 
+/** Lançamento de dia futuro: previsto, ainda fora do saldo acumulado. */
+function isFuture(entry: FinancialEntry) {
+  return new Date(entry.occurredAt).getTime() > Date.now()
+}
+
 export function FinancePage({ credentials }: { credentials: string }) {
   const [from, setFrom] = useState(() => monthStart(5))
   const [to, setTo] = useState(today)
@@ -60,6 +86,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
   const [branches, setBranches] = useState<Branch[]>([])
   const [report, setReport] = useState<FinancialReport | null>(null)
   const [allReport, setAllReport] = useState<FinancialReport | null>(null)
+  // Meses do card (Entradas/Saídas/Resultado): do início do período até 12 meses à frente, para ver os previstos.
+  const [cardReport, setCardReport] = useState<FinancialReport | null>(null)
   const [monthIndex, setMonthIndex] = useState<number | null>(null)
   const [kindFilter, setKindFilter] = useState<'ALL' | 'INFLOW' | 'OUTFLOW'>('ALL')
   const [filterOpen, setFilterOpen] = useState(false)
@@ -93,14 +121,22 @@ export function FinancePage({ credentials }: { credentials: string }) {
     // Saldo acumulado e resultado por filial: sempre de todas as filiais, mesmo com uma filial escolhida (igual ao app).
     void api.finance(credentials, { from, to, branchId: '', page: 0, size: 1 })
       .then(data => { if (active) setAllReport(data) }).catch(() => {})
+    void api.finance(credentials, { from, to: cardEnd(from, to), branchId, page: 0, size: 1 })
+      .then(data => { if (active) setCardReport(data) }).catch(() => { if (active) setCardReport(null) })
     return () => { active = false }
   }, [credentials, from, to, branchId, page, reloadKey])
 
   useEffect(() => { setMonthIndex(null) }, [from, to, branchId])
 
   // Resultado por filial (igual ao app): lançamentos de todas as filiais no mês mostrado nas setas.
-  const monthList = report?.monthly ?? []
-  const shownMonthStart = monthList.length ? monthList[Math.min(monthIndex ?? monthList.length - 1, monthList.length - 1)].start : null
+  const monthList = cardReport?.monthly ?? report?.monthly ?? []
+  // Abre no mês atual; as setas vão para trás e para frente (meses futuros mostram o que está previsto).
+  const currentMonthIndex = (() => {
+    const index = monthList.findIndex(month => month.start === monthStart(0))
+    return index >= 0 ? index : monthList.length - 1
+  })()
+  const shownIndex = monthList.length === 0 ? -1 : Math.min(monthIndex ?? currentMonthIndex, monthList.length - 1)
+  const shownMonthStart = shownIndex >= 0 ? monthList[shownIndex].start : null
   const monthKey = shownMonthStart ? `${shownMonthStart}|${reloadKey}` : ''
   const [monthLoaded, setMonthLoaded] = useState<{ key: string; entries: FinancialEntry[] } | null>(null)
   useEffect(() => {
@@ -108,7 +144,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
     let active = true
     const [year, month] = shownMonthStart.split('-').map(Number)
     const last = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
-    void loadAllEntries(credentials, { from: shownMonthStart, to: last < today() ? last : today(), branchId: '' })
+    void loadAllEntries(credentials, { from: shownMonthStart, to: last, branchId: '' })
       .then(entries => { if (active) setMonthLoaded({ key: monthKey, entries }) })
       .catch(() => { if (active) setMonthLoaded({ key: monthKey, entries: [] }) })
     return () => { active = false }
@@ -163,8 +199,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
   const visibleEntries = statementFiltered
     ? matches.slice(statementPage * pageSize, (statementPage + 1) * pageSize)
     : report?.entries ?? []
-  const months = report?.monthly ?? []
-  const shownIndex = months.length === 0 ? -1 : Math.min(monthIndex ?? months.length - 1, months.length - 1)
+  const months = monthList
   const shownMonth = shownIndex >= 0 ? months[shownIndex] : undefined
 
   function removeOutflow(entry: FinancialEntry) {
@@ -215,7 +250,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
       </div>
       {/* No computador: o saldo acumulado no meio do topo, ao lado do título. */}
       {report && <div className="finance-heading-balance">
-        <span>Saldo acumulado</span><strong>{currency((allReport ?? report).balanceCents)}</strong><small>todas as filiais</small>
+        <span>Saldo acumulado</span><strong>{currency((allReport ?? report).balanceCents)}</strong><small>todas as filiais, até hoje</small>
       </div>}
       <div className="finance-actions">
         <button type="button" className="button secondary" onClick={() => setReloadKey(key => key + 1)}
@@ -235,7 +270,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
           <button className="icon-button" aria-label="Fechar" onClick={() => setFilterOpen(false)}><X size={20} /></button></div>
         <div className="finance-filter-fields">
           <RentalDatePicker date={draft.from} onChange={value => setDraft(current => ({ ...current, from: value }))} label="De" maxDate={draft.to} />
-          <RentalDatePicker date={draft.to} onChange={value => setDraft(current => ({ ...current, to: value }))} label="Até" minDate={draft.from} maxDate={today()} />
+          <RentalDatePicker date={draft.to} onChange={value => setDraft(current => ({ ...current, to: value }))} label="Até" minDate={draft.from} maxDate={yearAhead()} />
         </div>
         <div className="modal-actions">
           <button type="button" className="button secondary" onClick={() => setFilterOpen(false)}>Cancelar</button>
@@ -250,7 +285,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
       <div className="finance-summary">
         <div className="panel finance-summary-card balance">
           <span>Saldo acumulado</span><strong>{currency((allReport ?? report).balanceCents)}</strong>
-          <small>Total de todas as filiais</small>
+          {/* Lançamentos de dias futuros (previstos) só entram no saldo quando a data chegar. */}
+          <small>Total de todas as filiais até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
           {loading && <span className="finance-loading" role="status">Atualizando dados...</span>}
         </div>
       </div>
@@ -327,7 +363,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
           <RentalDatePicker date={statementFrom} onChange={setStatementFrom}
             label="De" maxDate={statementTo} />
           <RentalDatePicker date={statementTo} onChange={setStatementTo}
-            label="Até" minDate={statementFrom} maxDate={today()} />
+            label="Até" minDate={statementFrom} maxDate={yearAhead()} />
         </div>
         {statementLoading && <span className="finance-loading" role="status">Buscando movimentações...</span>}
         {visibleEntries.length === 0
@@ -341,6 +377,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
               <td><span className={`finance-entry-icon ${entry.kind.toLowerCase()}`}><MethodIcon method={entry.paymentMethod} /></span>
                 <span className="finance-entry-description"><strong>{entryTitle(entry.description)}</strong>
                   {entry.id.startsWith('manual:') && <span className="finance-tag-manual">Pagamento registrado manualmente</span>}
+                  {isFuture(entry) && <span className="finance-tag-future">Previsto</span>}
                   {entry.id.startsWith('out:') || entry.id.startsWith('in:')
                     ? <small className="finance-ref">Registrado por {entry.reference}
                       <button type="button" className="finance-delete" onClick={() => removeOutflow(entry)}><Trash2 size={13} /> Excluir</button></small>
@@ -357,6 +394,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
                 <span className={`finance-entry-icon ${entry.kind.toLowerCase()}`}><MethodIcon method={entry.paymentMethod} /></span>
                 <span className="finance-entry-description"><strong>{entryTitle(entry.description)}</strong>
                   {entry.id.startsWith('manual:') && <span className="finance-tag-manual">Pagamento registrado manualmente</span>}
+                  {isFuture(entry) && <span className="finance-tag-future">Previsto</span>}
                   <small>{dateTime.format(new Date(entry.occurredAt))}</small></span>
                 <b className={entry.kind === 'INFLOW' ? 'finance-positive' : 'finance-negative'}>
                   {entry.kind === 'INFLOW' ? '+' : '−'} {currency(entry.amountCents)}</b>

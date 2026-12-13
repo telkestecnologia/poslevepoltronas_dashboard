@@ -238,3 +238,7 @@
   .finance-month-figures .net { grid-column: 1 / -1; }
   .finance-month-figures strong { font-size: 17px; overflow-wrap: anywhere; }
 }
+
+/* Lançamento de dia futuro: previsto, ainda fora do saldo acumulado. */
+.finance-tag-future { display: inline-block; width: fit-content; margin: 3px 0 1px; padding: 2px 9px; border-radius: 99px;
+  background: #e3f1f3; color: #0f6b76; font-size: 11px; font-weight: 700; }

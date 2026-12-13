@@ -49,3 +49,18 @@
 .modal-backdrop > .modal.chair-modal .form-intro p { font-size: 13.5px; line-height: 1.35; }
 .modal-backdrop > .modal.chair-modal textarea { min-height: 0; height: auto; padding-top: 10px; padding-bottom: 10px; }
 .chair-fixed-branch { gap: 6px; }
+
+/* Massagem: chave pequena em linha, em vez do checkbox esticado pelo estilo geral dos campos. */
+.modal-form label.chair-massage { display: inline-flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; font-size: 13px; }
+.modal-form .chair-massage input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative;
+  width: 36px; height: 20px; padding: 0; margin: 0; border: 0; border-radius: 999px;
+  background: #c9d6d6; cursor: pointer; transition: background 0.15s ease;
+}
+.modal-form .chair-massage input[type='checkbox']::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s ease;
+}
+.modal-form .chair-massage input[type='checkbox']:checked { background: var(--teal); }
+.modal-form .chair-massage input[type='checkbox']:checked::after { transform: translateX(16px); }
+.modal-form .chair-massage input[type='checkbox']:focus-visible { box-shadow: 0 0 0 3px rgba(26, 155, 170, 0.25); }

@@ -62,7 +62,7 @@ const eventLabels: Record<string, string> = {
   PIX_REVIEW: 'Pagamento em análise', MOCK_PAYMENT_REQUESTED: 'Pagamento gerado',
   MOCK_PAYMENT_CONFIRMED: 'Pagamento confirmado',
   CREATED_MANUAL: 'Pedido manual cadastrado', NOTE_UPDATED: 'Observação interna', MANUAL_PAYMENT: 'Pagamento lançado',
-  MANUAL_PAYMENT_REMOVED: 'Pagamento desfeito', CHAIR_CHANGED: 'Poltrona trocada',
+  MANUAL_PAYMENT_REMOVED: 'Pagamento desfeito', VALUES_CHANGED: 'Valores corrigidos', CHAIR_CHANGED: 'Poltrona trocada',
   BALANCE_REMINDER_SENT: 'Lembrete do pagamento (2 dias antes da entrega)',
   BALANCE_EVE_REMINDER_SENT: 'Lembrete do pagamento (véspera da entrega)',
   REFERRAL_DISCOUNT: 'Desconto de indicação', PIX_DISCOUNT: 'Desconto no Pix', DISCOUNT_REMOVED: 'Desconto retirado',

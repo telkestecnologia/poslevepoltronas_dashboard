@@ -563,7 +563,10 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
     throw new ApiError(response.status, fromServer ?? message)
   }
   if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+  // Rotas void do backend (ex.: excluir saída) respondem 200 sem corpo: response.json() quebraria depois da
+  // operação já feita, e a tela não se atualizaria.
+  const body = await response.text()
+  return (body ? JSON.parse(body) : undefined) as T
 }
 
 /** Rotas públicas (sem login) do "Esqueci minha senha": código pelo WhatsApp cadastrado no perfil. */
@@ -838,6 +841,9 @@ export const api = {
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/note`, { method: 'PATCH', body: JSON.stringify({ note }) }),
   addOrderPayment: (credentials: string, id: string, data: ManualPaymentInput) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(data) }),
+  /** Corrige aluguel e frete do pedido manual (o total é recalculado; os pagamentos ficam). */
+  updateManualValues: (credentials: string, id: string, data: { rentalCents: number; freightCents: number; reason?: string }) =>
+    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/manual/values`, { method: 'PATCH', body: JSON.stringify(data) }),
   removeOrderPayment: (credentials: string, id: string, paymentId: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' }),
   couriers: (credentials: string) => request<Courier[]>(credentials, '/couriers'),

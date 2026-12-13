@@ -156,9 +156,10 @@ export function ChairModal({
               </label>
             )}
             </div>
-            <label className="chair-massage" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <input type="checkbox" checked={noMassage} onChange={event => toggleMassage(event.target.checked)} />
-              <span>Poltrona <strong>sem massagem</strong></span>
+            {/* Chave compacta: ligada = com massagem; desligada grava "(sem massagem)" no modelo. */}
+            <label className="chair-massage">
+              <input type="checkbox" role="switch" checked={!noMassage} onChange={event => toggleMassage(!event.target.checked)} />
+              <span>Com massagem</span>
             </label>
             <label>
               <span>Observações <span className="optional">(opcional)</span></span>

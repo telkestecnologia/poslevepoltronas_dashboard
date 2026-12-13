@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { PenLine, Wallet } from 'lucide-react'
-import { api, type Order, type SaleDetails } from '../../api'
+import { api, type Order, type PricingPlan, type SaleDetails } from '../../api'
 import { currency } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
 import { toCents } from '../../utils/money'
 import { customerRows, saleRows, useFicha } from './CustomerDetails'
+import { OTHER_PERIOD, periodWarning, planLabel, priceWarning } from './planCheck'
 import './manual-order.css'
 
 export const EMPTY_SALE: SaleDetails = {
@@ -13,12 +14,12 @@ export const EMPTY_SALE: SaleDetails = {
 }
 export const centsText = (cents: number | null | undefined) => cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',')
 
-/** Nomes dos planos do cadastro de preços, para as opções de "Plano escolhido". */
-export function usePlanNames(credentials: string) {
-  const [plans, setPlans] = useState<string[]>([])
+/** Planos do cadastro de preços (nome, dias e preço), para "Plano escolhido" e para conferir datas e valor. */
+export function usePricingPlans(credentials: string) {
+  const [plans, setPlans] = useState<PricingPlan[]>([])
   useEffect(() => {
     let active = true
-    api.pricing(credentials).then(catalog => { if (active) setPlans(catalog.plans.map(plan => `${plan.name} (${plan.days} dias)`)) }).catch(() => {})
+    api.pricing(credentials).then(catalog => { if (active) setPlans(catalog.plans) }).catch(() => {})
     return () => { active = false }
   }, [credentials])
   return plans
@@ -32,13 +33,34 @@ function Pick<T extends string | boolean>({ value, options, onChange }: { value:
 }
 
 /**
+ * "Plano escolhido": os planos do cadastro de preços e "Outro período". Um plano antigo, que já saiu do cadastro,
+ * continua aparecendo quando é o escolhido.
+ */
+export function PlanPicker({ value, plans, onChange }: { value: string | null; plans: PricingPlan[]; onChange: (plan: string) => void }) {
+  const labels = plans.map(planLabel)
+  const options = [...labels, ...(value && !labels.includes(value) && value !== OTHER_PERIOD ? [value] : []), OTHER_PERIOD]
+  return <Pick value={value} options={options.map(plan => [plan, plan] as [string, string])} onChange={onChange} />
+}
+
+/** Avisos de plano que não bate com as datas ou com o aluguel (não impedem salvar: há casos combinados à parte). */
+export function PlanWarnings({ warnings }: { warnings: string[] }) {
+  const list = warnings.filter(Boolean)
+  if (!list.length) return null
+  return <div className="sd-warn" role="status">{list.map(text => <p key={text}>{text}</p>)}</div>
+}
+
+/** Pedido a que a ficha pertence: com ele, o plano escolhido é conferido com as datas e o aluguel. */
+export type PlanContext = { start: string; end: string; rentalCents: number }
+
+/**
  * As perguntas da ficha da venda (forma de pagamento, desconto, plano, indicação e nota fiscal), controladas por quem
  * usa: o cadastro do pedido manual e a edição no Pedido manual. discount é o valor do desconto digitado (R$).
+ * hidePlan: o plano é perguntado em outro lugar (no cadastro, junto com o período). context: confere o plano.
  */
-export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount }: {
-  value: SaleDetails; discount: string; plans: string[]; onChange: (changes: Partial<SaleDetails>) => void; onDiscount: (text: string) => void
+export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount, hidePlan, context }: {
+  value: SaleDetails; discount: string; plans: PricingPlan[]; onChange: (changes: Partial<SaleDetails>) => void; onDiscount: (text: string) => void
+  hidePlan?: boolean; context?: PlanContext
 }) {
-  const planOptions = [...plans, ...(value.plan && !plans.includes(value.plan) && value.plan !== 'Outro período' ? [value.plan] : []), 'Outro período']
   return <div className="sd-fields">
     <div className="sd-field"><span>Forma de pagamento</span>
       <Pick value={value.paymentMethod} options={[['PIX', 'Pix'], ['CARTAO', 'Cartão de crédito']]}
@@ -59,8 +81,10 @@ export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount
         <label className="sd-inline">Valor (R$)<input inputMode="decimal" value={discount} placeholder="0,00" onChange={event => onDiscount(event.target.value)} /></label>
         <label className="sd-inline sd-grow">Motivo<input maxLength={200} value={value.discountNote ?? ''} placeholder="Ex.: paciente da Dra. Emiliane (10%)"
           onChange={event => onChange({ discountNote: event.target.value })} /></label></div>}</div>
-    <div className="sd-field"><span>Plano escolhido</span>
-      <Pick value={value.plan} options={planOptions.map(plan => [plan, plan] as [string, string])} onChange={plan => onChange({ plan })} /></div>
+    {!hidePlan && <div className="sd-field"><span>Plano escolhido</span>
+      <PlanPicker value={value.plan} plans={plans} onChange={plan => onChange({ plan })} />
+      {context && <PlanWarnings warnings={[periodWarning(value.plan, context.start, context.end),
+        priceWarning(plans, value.plan, context.rentalCents, value.discount)]} />}</div>}
     <div className="sd-field"><span>Veio por indicação?</span>
       <Pick value={value.referral} options={[[true, 'Sim'], [false, 'Não']]} onChange={choice => onChange({ referral: choice, referralName: choice ? value.referralName : null })} />
       {value.referral && <label className="sd-inline sd-grow">De quem?<input maxLength={120} value={value.referralName ?? ''}
@@ -102,7 +126,7 @@ export function SaleDetailsSummary({ credentials, order, onEdit }: { credentials
 
 /** Edição dos detalhes da venda dentro do Pedido manual (aberta pelo botão do pedido). */
 export function SaleDetailsEditor({ credentials, order, onDone }: { credentials: string; order: Order; onDone: () => void }) {
-  const plans = usePlanNames(credentials)
+  const plans = usePricingPlans(credentials)
   const [saved, setSaved] = useState<SaleDetails | null | undefined>(undefined)
   const [draft, setDraft] = useState<SaleDetails>(EMPTY_SALE)
   const [discount, setDiscount] = useState('')
@@ -133,7 +157,8 @@ export function SaleDetailsEditor({ credentials, order, onDone }: { credentials:
   if (saved === undefined) return <p className="order-muted">Carregando...</p>
   return <div className="sd-card">
     <SaleDetailsFields value={draft} discount={discount} plans={plans}
-      onChange={changes => { setDraft(current => ({ ...current, ...changes })); setMessage('') }} onDiscount={setDiscount} />
+      onChange={changes => { setDraft(current => ({ ...current, ...changes })); setMessage('') }} onDiscount={setDiscount}
+      context={{ start: order.start, end: order.end, rentalCents: order.rentalCents }} />
     {message && <p className="mo-warn" role="alert">{message}</p>}
     <div className="od-actions sd-actions">
       <button type="button" className="button secondary" disabled={busy} onClick={onDone}>Voltar ao pedido</button>

@@ -14,7 +14,8 @@ import { getMessage } from '../../utils/errors'
 import { toCents, todayIso } from '../../utils/money'
 import { formatPhone } from '../../utils/phone'
 import { toJpeg } from './OrderEvidencePanel'
-import { EMPTY_SALE, SaleDetailsFields, usePlanNames } from './SaleDetailsCard'
+import { EMPTY_SALE, PlanPicker, PlanWarnings, SaleDetailsFields, usePricingPlans } from './SaleDetailsCard'
+import { addDays, findPlan, periodWarning, planDays, priceWarning, rentalDays } from './planCheck'
 import { CustomerIdFields, DeliveryPlaceFields, EMPTY_CUSTOMER, customerRows, saleRows } from './CustomerDetails'
 import { clearDraft, readDraft, writeDraft, type ManualDraft } from '../../utils/manualDraft'
 import { CalendarColorPicker } from '../agenda/CalendarColorPicker'
@@ -125,7 +126,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   const [saleDiscount, setSaleDiscount] = useState(draft.saleDiscount ?? '')
   const [customer, setCustomer] = useState<CustomerDetails>(draft.customer ?? EMPTY_CUSTOMER)
   const changeCustomer = (changes: Partial<CustomerDetails>) => setCustomer(current => ({ ...current, ...changes }))
-  const plans = usePlanNames(credentials)
+  const plans = usePricingPlans(credentials)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState('')
 
@@ -198,6 +199,28 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   const chair = available?.list.find(item => item.id === chairId)
   const totalCents = toCents(rental) + toCents(freight)
   const paidCents = paidState === 'ALL' ? totalCents : paidState === 'PART' ? toCents(partial) : 0
+  // Plano x período x aluguel: avisos (não travam: há casos combinados à parte).
+  const days = rentalDays(start, end)
+  const periodAlert = periodWarning(sale.plan, start, end)
+  const priceAlert = priceWarning(plans, sale.plan, toCents(rental), sale.discount)
+
+  /** Escolheu o plano: a retirada vira entrega + dias do plano e o aluguel vem do cadastro de preços (dá para mudar). */
+  function choosePlan(label: string) {
+    setSale(current => ({ ...current, plan: label }))
+    const found = findPlan(plans, label)
+    if (!found) return
+    if (start) setEnd(addDays(start, found.days))
+    // Só troca o aluguel vazio ou que veio de outro plano; um valor digitado à mão fica.
+    if (!rental.trim() || plans.some(plan => plan.priceCents === toCents(rental))) setRental(centsText(found.priceCents))
+  }
+
+  /** Mudou a entrega: com plano escolhido, a retirada acompanha (se ainda estava vazia ou batendo com o plano). */
+  function changeStart(value: string) {
+    const planned = planDays(sale.plan)
+    setStart(value)
+    if (value && planned != null && (!end || (start && end === addDays(start, planned)))) setEnd(addDays(value, planned))
+    else if (end && end < value) setEnd(value)
+  }
   const digits = phone.replace(/\D/g, '')
   const index = STEPS.findIndex(item => item.key === step)
 
@@ -395,8 +418,11 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           <Choice selected={delivered === true} onClick={() => setDelivered(true)} title="Já está com a cliente"
             text="O pedido entra como “em uso”. Você pode anexar as fotos da entrega." />
         </div>
+        <p className="mw-question">Qual plano a cliente escolheu?</p>
+        <PlanPicker value={sale.plan} plans={plans} onChange={choosePlan} />
+        <small className="mw-hint">Com o plano escolhido, a retirada e o aluguel são preenchidos sozinhos. Para outra quantidade de dias, escolha “Outro período”.</small>
         <div className="mw-grid">
-          <label>Dia da entrega<input type="date" value={start} onChange={event => { setStart(event.target.value); if (end && end < event.target.value) setEnd(event.target.value) }} /></label>
+          <label>Dia da entrega<input type="date" value={start} onChange={event => changeStart(event.target.value)} /></label>
           <label>Turno da entrega<select value={deliveryTime} onChange={event => setDeliveryTime(event.target.value)}>
             {SHIFTS.map(shift => <option key={shift.value} value={shift.value}>{shift.label}</option>)}</select></label>
           <label>Dia da retirada<input type="date" value={end} min={start || undefined} onChange={event => setEnd(event.target.value)} /></label>
@@ -424,6 +450,8 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
             {chair && periodsOf(chair.id).length > 0 && <small className="mw-chair-periods">Poltrona {chair.code}: {periodText(periodsOf(chair.id))}.</small>}
             {available?.error && <small className="mw-warn">{available.error}</small>}</label>
         </div>
+        {days != null && <p className="mw-days">Período de {days} {days === 1 ? 'dia' : 'dias'} (o dia da entrega não conta).</p>}
+        <PlanWarnings warnings={[periodAlert]} />
         {/* Cor da barra na Ocupação das poltronas (Automática segue a situação do pedido). */}
         <div className="cc-field"><span>Cor na Ocupação das poltronas</span>
           <CalendarColorPicker value={color} onChange={setColor} />
@@ -437,6 +465,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           <label>Frete (R$)<input inputMode="decimal" value={freight} onChange={event => setFreight(event.target.value)} placeholder="0,00" /></label>
         </div>
         <p className="mw-total">Total do pedido <strong>{currency(totalCents)}</strong></p>
+        <PlanWarnings warnings={[priceAlert, periodAlert]} />
         <p className="mw-question">A cliente já pagou alguma parte?</p>
         <div className="mw-options three">
           <Choice selected={paidState === 'ALL'} onClick={() => setPaidState('ALL')} title="Pagou tudo" text="O pedido fica quitado." />
@@ -454,7 +483,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           {paidCents >= totalCents ? 'Quitado' : `Pago ${currency(paidCents)} • falta ${currency(totalCents - paidCents)}`}</p>}
         <p className="mw-question">Detalhes da venda</p>
         <SaleDetailsFields value={sale} discount={saleDiscount} plans={plans} onChange={changes => setSale(current => ({ ...current, ...changes }))}
-          onDiscount={setSaleDiscount} />
+          onDiscount={setSaleDiscount} hidePlan />
       </Panel>}
 
       {step === 'contract' && <Panel icon={FileSignature} title="Contrato"
@@ -498,7 +527,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           <Row label="Endereço" value={`${[street, number || 's/n', complement, district].filter(Boolean).join(', ')} • ${city?.name ?? ''}${branch ? ` (${branchLabel(branch.name)})` : ''}`} />
           {customerRows(customer).map(([label, value]) => <Row key={label} label={label} value={value} />)}
           {saleRows({ ...sale, discountCents: sale.discount ? toCents(saleDiscount) : null }).map(([label, value]) => <Row key={label} label={label} value={value} />)}
-          <Row label="Período" value={start && end ? `${dateLabel(start)} a ${dateLabel(end)} • ${delivered ? 'já está com a cliente' : 'ainda vai receber'}` : '—'} />
+          <Row label="Período" value={start && end ? `${dateLabel(start)} a ${dateLabel(end)}${days != null ? ` (${days} ${days === 1 ? 'dia' : 'dias'})` : ''} • ${delivered ? 'já está com a cliente' : 'ainda vai receber'}` : '—'} />
           <Row label="Poltrona" value={chair ? `${chair.code}${chair.model ? ` • ${chair.model}` : ''}` : '—'} />
           <Row label="Valores" value={`${currency(totalCents)} • ${paidState === 'ALL' ? 'quitado' : paidState === 'PART' ? `pago ${currency(paidCents)}, falta ${currency(totalCents - paidCents)}` : 'ainda não pagou'}`} />
           <Row label="Contrato" value={!order ? '—' : order.status === 'PENDING_CONTRACT' ? 'aguardando a cliente assinar' : delivered ? 'assinado fora do sistema' : 'assinado'} />
@@ -506,6 +535,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
             : order.totalCents - (order.totalPaidCents ?? 0) <= 0 ? 'quitado' : `falta ${currency(order.totalCents - (order.totalPaidCents ?? 0))}`} />
           <Row label="Fotos" value={delivered ? `${deliveryPhotos.length} da entrega • ${pickupPhotos.length} da retirada` : 'no dia da entrega'} />
         </dl>
+        <PlanWarnings warnings={[periodAlert, priceAlert]} />
         <label className="mw-note">Observação interna <em>(só a equipe vê; opcional)</em>
           <textarea rows={3} maxLength={1000} value={note} onChange={event => setNote(event.target.value)}
             placeholder="Ex.: só quer poltrona bege; confirmar a data depois da consulta; precisa de nota fiscal" /></label>
