@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Receipt } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Receipt } from 'lucide-react'
 import { api, type WhatsAppSpending as Spending } from '../../api'
 import { dateTimeLabel } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
@@ -22,6 +22,17 @@ function months(): [string, string] {
 }
 
 const count = (value: number) => value.toLocaleString('pt-BR')
+
+/** Páginas da Meta para conferir: o painel do WhatsApp (mensagens e custo) e o Faturamento (o valor da fatura). */
+function metaLinks(spending: Spending | undefined) {
+  const business = spending?.businessId ? `business_id=${encodeURIComponent(spending.businessId)}` : ''
+  const waba = spending?.wabaId ? `waba_id=${encodeURIComponent(spending.wabaId)}` : ''
+  const query = (...parts: string[]) => { const joined = parts.filter(Boolean).join('&'); return joined ? `?${joined}` : '' }
+  return {
+    insights: `https://business.facebook.com/wa/manage/insights/${query(waba, business)}`,
+    billing: `https://business.facebook.com/billing_hub/payment_activity${query(business)}`,
+  }
+}
 
 /**
  * Quanto a Meta está cobrando pelas mensagens do WhatsApp conectado. O valor vem da própria Meta, com os preços da
@@ -92,6 +103,12 @@ export function WhatsAppSpending({ credentials }: { credentials: string }) {
           : 'A Meta informa só a quantidade de mensagens desta conta. O valor aparece em Faturamento, no Gerenciador de Negócios da Meta.'}
         {' '}Atualizado em {dateTimeLabel(spending.updatedAt)}; a Meta pode levar algumas horas para contar as últimas mensagens.
       </p>
+      <div className="wa-spending-links">
+        <a href={metaLinks(spending).insights} target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={14} aria-hidden="true" /> Conferir gasto no WhatsApp Manager</a>
+        <a href={metaLinks(spending).billing} target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={14} aria-hidden="true" /> Ver fatura no Faturamento da Meta</a>
+      </div>
     </>}
   </section>
 }
