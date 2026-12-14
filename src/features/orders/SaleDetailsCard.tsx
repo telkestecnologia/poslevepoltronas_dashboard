@@ -57,9 +57,10 @@ export type PlanContext = { start: string; end: string; rentalCents: number }
  * usa: o cadastro do pedido manual e a edição no Pedido manual. discount é o valor do desconto digitado (R$).
  * hidePlan: o plano é perguntado em outro lugar (no cadastro, junto com o período). context: confere o plano.
  */
-export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount, hidePlan, context }: {
+export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount, hidePlan, hideDiscount, context }: {
   value: SaleDetails; discount: string; plans: PricingPlan[]; onChange: (changes: Partial<SaleDetails>) => void; onDiscount: (text: string) => void
-  hidePlan?: boolean; context?: PlanContext
+  /** hideDiscount: o desconto é perguntado em outro lugar (no cadastro, em %, junto com os valores). */
+  hidePlan?: boolean; hideDiscount?: boolean; context?: PlanContext
 }) {
   return <div className="sd-fields">
     <div className="sd-field"><span>Forma de pagamento</span>
@@ -75,12 +76,12 @@ export function SaleDetailsFields({ value, discount, plans, onChange, onDiscount
         <select value={value.cardInstallments ?? 3} onChange={event => onChange({ cardInstallments: Number(event.target.value) })}>
           {Array.from({ length: 11 }, (_, index) => index + 2).map(count => <option key={count} value={count}>{count}x</option>)}</select>
         <small>com acréscimo da maquininha</small></label>}</div>}
-    <div className="sd-field"><span>Teve desconto?</span>
+    {!hideDiscount && <div className="sd-field"><span>Teve desconto?</span>
       <Pick value={value.discount} options={[[true, 'Sim'], [false, 'Não']]} onChange={choice => onChange({ discount: choice })} />
       {value.discount && <div className="sd-row">
         <label className="sd-inline">Valor (R$)<input inputMode="decimal" value={discount} placeholder="0,00" onChange={event => onDiscount(event.target.value)} /></label>
         <label className="sd-inline sd-grow">Motivo<input maxLength={200} value={value.discountNote ?? ''} placeholder="Ex.: paciente da Dra. Emiliane (10%)"
-          onChange={event => onChange({ discountNote: event.target.value })} /></label></div>}</div>
+          onChange={event => onChange({ discountNote: event.target.value })} /></label></div>}</div>}
     {!hidePlan && <div className="sd-field"><span>Plano escolhido</span>
       <PlanPicker value={value.plan} plans={plans} onChange={plan => onChange({ plan })} />
       {context && <PlanWarnings warnings={[periodWarning(value.plan, context.start, context.end),
