@@ -111,6 +111,12 @@
 .wa-spending-days { display: flex; align-items: flex-end; gap: 3px; height: 48px; padding: 6px 2px 0; }
 .wa-spending-days span { flex: 1; min-width: 3px; max-width: 18px; border-radius: 4px 4px 1px 1px; background: var(--wa); opacity: 0.75; }
 .wa-spending-days span:hover { opacity: 1; }
+.wa-spending-links { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 -10px; }
+.wa-spending-links a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px;
+  color: var(--teal-dark); font-size: 13px; font-weight: 600; text-decoration: none;
+}
+.wa-spending-links a:hover { background: #edf5f4; }
 .wa-spending-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
 @media (max-width: 760px) {

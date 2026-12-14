@@ -450,6 +450,8 @@ export type WhatsAppSpending = {
   categories: { category: string; messages: number; cost: number }[]
   days: { date: string; messages: number; cost: number }[]
   updatedAt: string
+  /** Conta do WhatsApp e empresa na Meta, para abrir o Gerenciador do WhatsApp e o Faturamento (não são segredos). */
+  wabaId?: string | null; businessId?: string | null
 }
 /** Dados públicos para abrir a janela da Meta (state amarra a conclusão a esta tentativa). */
 export type WhatsAppConnectStart = { state: string; appId: string; configId: string; graphApiVersion: string }
