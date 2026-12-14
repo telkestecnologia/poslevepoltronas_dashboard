@@ -65,8 +65,9 @@ export function DashboardLayout({
   const hasNews = !!badges && badges.size > 0
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
-  // Páginas sem item no menu acendem o item a que pertencem: pedido e lista de pedidos → Agenda e Pedidos; poltronas → Frete e Poltronas.
-  const menuPage: Page = page === 'orders' ? 'agenda' : page === 'chairs' ? 'branches' : page
+  // Páginas sem item no menu acendem o item a que pertencem: pedido e lista de pedidos → Agenda e Pedidos; poltronas → Frete e Poltronas;
+  // contas fixas → Financeiro.
+  const menuPage: Page = page === 'orders' ? 'agenda' : page === 'chairs' ? 'branches' : page === 'commitments' ? 'finance' : page
   const currentPage = navigation.find((item) => item.page === page)
 
   function navigate(nextPage: Page) {
@@ -151,7 +152,10 @@ export function DashboardLayout({
             </button>
             <div className="breadcrumbs">
               Painel <ChevronRight size={14} />
-              {crumb ? <>
+              {page === 'commitments' ? <>
+                <button type="button" className="breadcrumb-link" onClick={() => navigate('finance')}>Financeiro</button>
+                <ChevronRight size={14} /> <strong>Contas fixas e parcelas</strong>
+              </> : crumb ? <>
                 <button type="button" className="breadcrumb-link" onClick={() => navigate(page)}>{currentPage?.label}</button>
                 <ChevronRight size={14} /> <strong>{crumb}</strong>
               </> : <strong>{currentPage?.label ?? (page === 'couriers' ? 'Entregadores' : '')}</strong>}

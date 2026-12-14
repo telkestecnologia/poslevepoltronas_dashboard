@@ -38,7 +38,7 @@ const writeSession = (value: string | null) => {
 }
 
 /** Telas que buscam os próprios dados (o carregamento geral não passa por elas). */
-const selfLoading = new Set<Page>(['finance', 'conversations', 'profile', 'orders', 'agenda'])
+const selfLoading = new Set<Page>(['finance', 'commitments', 'conversations', 'profile', 'orders', 'agenda'])
 
 /** Owns authentication, page queries, mutations, and their loading states. */
 export function useDashboard() {

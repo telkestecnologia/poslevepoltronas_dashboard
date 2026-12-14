@@ -16,6 +16,7 @@ import { NewPayments } from './features/finance/NewPayments'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { AiAlertsTab, NotificationsPage } from './features/notifications/NotificationsPage'
 import { FinancePage } from './features/finance/FinancePage'
+import { CommitmentsPage } from './features/finance/CommitmentsPage'
 import { ConversationsPage } from './features/conversations/ConversationsPage'
 import { AttentionPanel } from './features/overview/AttentionPanel'
 import { ProfilePage } from './features/profile/ProfilePage'
@@ -62,7 +63,7 @@ function App() {
 
   const { page, route, params, navigate } = navigation
   const { pageLoading, pageError, retryPage, notice, dismissNotice, loadedPage } = feedback
-  const selfLoading = ['finance', 'conversations', 'profile', 'orders', 'agenda', 'manualOrder', 'payments'].includes(page)
+  const selfLoading = ['finance', 'commitments', 'conversations', 'profile', 'orders', 'agenda', 'manualOrder', 'payments'].includes(page)
   // loadedPage evita mostrar por um instante os dados antigos ao voltar/avançar pelo navegador.
   const showLoading = !selfLoading && (pageLoading || (loadedPage !== page && !pageError)
     || (page === 'overview' && (!overviewPage.rentals || !overviewPage.revenue) && !pageError))
@@ -118,7 +119,8 @@ function App() {
               onOpenOrder={id => navigate('orders', { id, fromList: true })} />
           </OverviewPage>
         )}
-        {page === 'finance' && <FinancePage credentials={session.credentials} />}
+        {page === 'finance' && <FinancePage credentials={session.credentials} onOpenCommitments={() => navigate('commitments')} />}
+        {page === 'commitments' && <CommitmentsPage credentials={session.credentials} onBack={() => navigate('finance')} />}
         {page === 'chairs' && !showLoading && !pageError && <ChairsPage {...chairsPage} />}
         {page === 'branches' && !showLoading && !pageError && <BranchesPage {...branchesPage} />}
         {page === 'couriers' && !showLoading && !pageError && <CouriersPage {...couriersPage} />}
