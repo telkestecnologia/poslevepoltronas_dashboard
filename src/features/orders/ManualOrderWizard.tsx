@@ -21,6 +21,12 @@ import { clearDraft, readDraft, writeDraft, type ManualDraft } from '../../utils
 import { CalendarColorPicker } from '../agenda/CalendarColorPicker'
 import './manual-wizard.css'
 
+/** "5", "5,5" ou "7.5" → número; vazio ou inválido → 0. */
+function parsePercent(text: string) {
+  const value = Number(text.trim().replace(',', '.'))
+  return Number.isFinite(value) ? value : 0
+}
+
 /** Locação atual ou futura de uma poltrona (pedido ativo). late: passou da devolução e ainda está com a cliente. */
 type ChairPeriod = { chairId: string; start: string; end: string; late: boolean }
 const OCCUPYING: Order['status'][] = ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING']
@@ -123,7 +129,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   const [note, setNote] = useState(draft.note ?? '')
   const [color, setColor] = useState(draft.color ?? '')
   const [sale, setSale] = useState<SaleDetails>(draft.sale ?? EMPTY_SALE)
-  const [saleDiscount, setSaleDiscount] = useState(draft.saleDiscount ?? '')
+  const [discountPct, setDiscountPct] = useState(draft.discountPercent ?? '')
   const [customer, setCustomer] = useState<CustomerDetails>(draft.customer ?? EMPTY_CUSTOMER)
   const changeCustomer = (changes: Partial<CustomerDetails>) => setCustomer(current => ({ ...current, ...changes }))
   const plans = usePricingPlans(credentials)
@@ -133,9 +139,9 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   // Tudo o que é digitado fica no rascunho: dá para sair da tela e continuar depois.
   useEffect(() => {
     writeDraft({ step, reason, name, phone, branchId, cityCode, street, number, complement, district, cep, delivered, start, end,
-      deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, conversationId: draft.conversationId, sale, saleDiscount, customer, color,
+      deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, conversationId: draft.conversationId, sale, discountPercent: discountPct, customer, color,
       createdId: orderId || undefined })
-  }, [customer, sale, saleDiscount, step, reason, name, phone, branchId, cityCode, street, number, complement, district, cep, delivered, start, end,
+  }, [customer, sale, discountPct, step, reason, name, phone, branchId, cityCode, street, number, complement, district, cep, delivered, start, end,
     deliveryTime, pickupTime, chairChoice, rental, freight, paidState, partial, method, paidOn, note, draft.conversationId, orderId, color])
 
   // Voltou a um cadastro que já tinha salvado o pedido: busca a situação atual (contrato e pagamento).
@@ -197,12 +203,24 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       .sort((a, b) => a.code.localeCompare(b.code, 'pt-BR', { numeric: true })) : []
   const chairId = available?.list.some(chair => chair.id === chairChoice) ? chairChoice : available?.list[0]?.id ?? ''
   const chair = available?.list.find(item => item.id === chairId)
-  const totalCents = toCents(rental) + toCents(freight)
+  // Desconto em % sobre o total (aluguel + frete), como a equipe combina ("5% no Pix"). No pedido, sai do aluguel: o
+  // contrato, o link de pagamento e o "falta R$..." já usam o total com desconto.
+  const grossCents = toCents(rental) + toCents(freight)
+  const percent = parsePercent(discountPct)
+  const discountCents = percent > 0 && percent < 100 ? Math.round(grossCents * percent / 100) : 0
+  const totalCents = grossCents - discountCents
+  const percentText = String(percent).replace('.', ',')
+  // Ficha da venda: o desconto vem do campo de % (valor em R$ e motivo com o %).
+  const saleToSave: SaleDetails = {
+    ...sale, discount: discountCents > 0 ? true : sale.discount === true ? false : sale.discount,
+    discountCents: discountCents > 0 ? discountCents : null,
+    discountNote: discountCents > 0 ? [`${percentText}%`, sale.discountNote?.trim()].filter(Boolean).join(' • ') : null,
+  }
   const paidCents = paidState === 'ALL' ? totalCents : paidState === 'PART' ? toCents(partial) : 0
   // Plano x período x aluguel: avisos (não travam: há casos combinados à parte).
   const days = rentalDays(start, end)
   const periodAlert = periodWarning(sale.plan, start, end)
-  const priceAlert = priceWarning(plans, sale.plan, toCents(rental), sale.discount)
+  const priceAlert = priceWarning(plans, sale.plan, toCents(rental), discountCents > 0)
 
   /** Escolheu o plano: a retirada vira entrega + dias do plano e o aluguel vem do cadastro de preços (dá para mudar). */
   function choosePlan(label: string) {
@@ -238,7 +256,9 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
       case 'period': return delivered === null ? 'Diga se a poltrona já foi entregue.'
         : !start || !end ? 'Informe o dia da entrega e o da retirada.' : end < start ? 'A retirada precisa ser depois da entrega.'
           : !chairId ? 'Nenhuma poltrona livre nesse período. Mude as datas.' : ''
-      case 'values': return totalCents <= 0 ? 'Informe o valor do aluguel ou do frete.' : !paidState ? 'Diga se a cliente já pagou.'
+      case 'values': return discountPct.trim() && !(percent > 0 && percent < 100) ? 'Confira o desconto: um número entre 0 e 100 (ex.: 5).'
+        : discountCents > toCents(rental) ? 'O desconto passa do valor do aluguel.'
+        : totalCents <= 0 ? 'Informe o valor do aluguel ou do frete.' : !paidState ? 'Diga se a cliente já pagou.'
         : paidState === 'PART' && (paidCents <= 0 || paidCents >= totalCents) ? 'Informe quanto a cliente já pagou (menos que o total).' : ''
       case 'contract': return order?.status === 'PENDING_CONTRACT'
         ? 'Envie o contrato para a cliente assinar ou anexe o contrato assinado. Se precisar sair, o pedido continua de onde parou na tela dele.' : ''
@@ -295,7 +315,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         street: street.trim(), number: number.trim() || undefined, complement: complement.trim() || undefined,
         district: district.trim(), municipalityCode: cityCode, branchId, chairId, start, end,
         deliveryTime: deliveryTime || undefined, pickupTime: pickupTime || undefined,
-        rentalCents: toCents(rental), freightCents: toCents(freight), status: delivered ? 'IN_USE' : 'DELIVERY_PENDING',
+        rentalCents: toCents(rental) - discountCents, freightCents: toCents(freight), status: delivered ? 'IN_USE' : 'DELIVERY_PENDING',
         internalNote: note.trim() || undefined, reason: reason as ManualReason,
         initialPayment: paidCents > 0 ? { amountCents: paidCents, method, paidOn } : undefined,
         awaitContract: !delivered,
@@ -307,9 +327,9 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         setSaving('Salvando a ficha da cliente...')
         await api.saveCustomerDetails(credentials, created.id, customer)
       }
-      if (JSON.stringify(sale) !== JSON.stringify(EMPTY_SALE)) {
+      if (JSON.stringify(saleToSave) !== JSON.stringify(EMPTY_SALE)) {
         setSaving('Salvando os detalhes da venda...')
-        await api.saveSaleDetails(credentials, created.id, { ...sale, discountCents: sale.discount ? toCents(saleDiscount) : null })
+        await api.saveSaleDetails(credentials, created.id, saleToSave)
       }
       go('contract')
     } catch (cause) {
@@ -463,7 +483,13 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         <div className="mw-grid">
           <label>Aluguel (R$)<input inputMode="decimal" value={rental} onChange={event => setRental(event.target.value)} placeholder="0,00" /></label>
           <label>Frete (R$)<input inputMode="decimal" value={freight} onChange={event => setFreight(event.target.value)} placeholder="0,00" /></label>
+          <label>Desconto (%) <em>(opcional)</em><input inputMode="decimal" value={discountPct} maxLength={5} placeholder="Ex.: 5"
+            onChange={event => setDiscountPct(event.target.value.replace(/[^\d.,]/g, ''))} /></label>
+          {discountCents > 0 && <label>Motivo do desconto <em>(opcional)</em><input value={sale.discountNote ?? ''} maxLength={150}
+            placeholder="Ex.: no Pix; indicação da Dra. Emiliane" onChange={event => setSale(current => ({ ...current, discountNote: event.target.value }))} /></label>}
         </div>
+        {discountCents > 0 && <p className="mw-total">Aluguel + frete {currency(grossCents)} • desconto de {percentText}%: − {currency(discountCents)}
+          <small> (sai do valor do aluguel no contrato: {currency(toCents(rental) - discountCents)})</small></p>}
         <p className="mw-total">Total do pedido <strong>{currency(totalCents)}</strong></p>
         <PlanWarnings warnings={[priceAlert, periodAlert]} />
         <p className="mw-question">A cliente já pagou alguma parte?</p>
@@ -482,8 +508,8 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         {totalCents > 0 && paidState && <p className={`mw-balance ${paidCents >= totalCents ? 'paid' : 'due'}`}>
           {paidCents >= totalCents ? 'Quitado' : `Pago ${currency(paidCents)} • falta ${currency(totalCents - paidCents)}`}</p>}
         <p className="mw-question">Detalhes da venda</p>
-        <SaleDetailsFields value={sale} discount={saleDiscount} plans={plans} onChange={changes => setSale(current => ({ ...current, ...changes }))}
-          onDiscount={setSaleDiscount} hidePlan />
+        <SaleDetailsFields value={sale} discount="" plans={plans} onChange={changes => setSale(current => ({ ...current, ...changes }))}
+          onDiscount={() => undefined} hidePlan hideDiscount />
       </Panel>}
 
       {step === 'contract' && <Panel icon={FileSignature} title="Contrato"
@@ -526,10 +552,10 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           <Row label="Cliente" value={`${name.trim() || '—'} • ${phone || 'sem WhatsApp'}`} />
           <Row label="Endereço" value={`${[street, number || 's/n', complement, district].filter(Boolean).join(', ')} • ${city?.name ?? ''}${branch ? ` (${branchLabel(branch.name)})` : ''}`} />
           {customerRows(customer).map(([label, value]) => <Row key={label} label={label} value={value} />)}
-          {saleRows({ ...sale, discountCents: sale.discount ? toCents(saleDiscount) : null }).map(([label, value]) => <Row key={label} label={label} value={value} />)}
+          {saleRows(saleToSave).map(([label, value]) => <Row key={label} label={label} value={value} />)}
           <Row label="Período" value={start && end ? `${dateLabel(start)} a ${dateLabel(end)}${days != null ? ` (${days} ${days === 1 ? 'dia' : 'dias'})` : ''} • ${delivered ? 'já está com a cliente' : 'ainda vai receber'}` : '—'} />
           <Row label="Poltrona" value={chair ? `${chair.code}${chair.model ? ` • ${chair.model}` : ''}` : '—'} />
-          <Row label="Valores" value={`${currency(totalCents)} • ${paidState === 'ALL' ? 'quitado' : paidState === 'PART' ? `pago ${currency(paidCents)}, falta ${currency(totalCents - paidCents)}` : 'ainda não pagou'}`} />
+          <Row label="Valores" value={`${currency(totalCents)}${discountCents > 0 ? ` (com ${percentText}% de desconto)` : ''} • ${paidState === 'ALL' ? 'quitado' : paidState === 'PART' ? `pago ${currency(paidCents)}, falta ${currency(totalCents - paidCents)}` : 'ainda não pagou'}`} />
           <Row label="Contrato" value={!order ? '—' : order.status === 'PENDING_CONTRACT' ? 'aguardando a cliente assinar' : delivered ? 'assinado fora do sistema' : 'assinado'} />
           <Row label="Pagamento" value={!order ? '—' : order.status === 'PENDING_PAYMENT' ? 'aguardando a cliente pagar pelo link'
             : order.totalCents - (order.totalPaidCents ?? 0) <= 0 ? 'quitado' : `falta ${currency(order.totalCents - (order.totalPaidCents ?? 0))}`} />
