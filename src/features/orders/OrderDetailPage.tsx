@@ -9,7 +9,7 @@ import './order-detail.css'
 import { api, ApiError, type Courier, type Order } from '../../api'
 import {
   actorLabel, balanceCents, paymentAlert, manualTagText, currency, dateLabel, dateTimeLabel, eventKind, eventKinds, eventLabel, isRealOrder, orderStatusLabel, paymentName,
-  statusFlow, statusLabels, usePolling, weekdayDateLabel,
+  statusFlow, statusLabels, teamPayments, usePolling, weekdayDateLabel,
 } from '../../data/orders'
 import { branchLabel, chairName } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
@@ -25,7 +25,7 @@ import logoSymbol from '../../assets/logo-simbolo.png'
 import leaves from '../../assets/folhas-logo.png'
 import './ficha.css'
 import { LeadOriginChip } from '../leads/LeadOriginChip'
-import { ChairSwap, ContractFileCard, ManualPaymentsCard, OrderNoteCard } from './OrderExtras'
+import { ChairSwap, ContractFileCard, OrderNoteCard, PaymentsCard } from './OrderExtras'
 import { ManualLinksCard } from './ManualLinks'
 import { StepDocument } from './StepDocuments'
 import { SaleDetailsSummary } from './SaleDetailsCard'
@@ -49,7 +49,7 @@ function noticesOf(order: Order): Notice[] {
   if (order.id.startsWith('wa-contrato-')) list.push({ tone: 'info', text: 'Contrato enviado pelo WhatsApp e aguardando a assinatura da cliente. Entregador, fotos e problemas ficam disponíveis depois que ela assinar.' })
   else if (order.status === 'PENDING_CONTRACT') list.push({ tone: 'info', text: `Pedido ainda sem pagamento confirmado. Válido até ${until ?? 'o prazo da reserva'}; ao expirar, os dias bloqueados são liberados automaticamente.` })
   if (order.status === 'PENDING_PAYMENT' && !order.paymentMock) list.push({ tone: 'info', text: `Aguardando a confirmação do ${paymentName(order)} pelo Asaas. Reserva válida até ${until ?? 'o prazo informado'}.` })
-  if (order.source === 'MANUAL') {
+  if (teamPayments(order)) {
     const due = balanceCents(order)
     const alert = paymentAlert(order, todayIso())
     if (alert) list.push({ tone: 'danger', text: `⚠️ Pagamento pendente: ${alert.text}. Confirme com a cliente antes de sair para a entrega; quando ela pagar pelo link, o aviso some sozinho.` })
@@ -597,7 +597,7 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
         })()}
         {isRealOrder(order) && order.totalPaidCents ? <OrderAnticipationCard key={order.id} credentials={credentials} orderId={order.id} /> : null}
         {order.source === 'MANUAL' && <ManualLinksCard credentials={credentials} order={order} onChange={setOrder} />}
-        {order.source === 'MANUAL' && <ManualPaymentsCard credentials={credentials} order={order} busy={busy} perform={perform} />}
+        {teamPayments(order) && <PaymentsCard credentials={credentials} order={order} busy={busy} perform={perform} />}
         {order.source === 'MANUAL' && <SaleDetailsSummary key={order.id} credentials={credentials} order={order}
           onEdit={() => go(`/pedido-manual?pedido=${encodeURIComponent(order.id)}`)} />}
         {order.source === 'MANUAL' && <ContractFileCard credentials={credentials} order={order} />}
