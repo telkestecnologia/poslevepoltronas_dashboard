@@ -5,6 +5,7 @@ import { announceSaved } from '../../components/SavedToast'
 import { dateTimeLabel } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
 import { loadMetaSdk, openMetaSignup } from './metaSignup'
+import { WhatsAppSpending } from './WhatsAppSpending'
 import './whatsapp-connection.css'
 
 const HISTORY_LABEL: Record<string, string> = {
@@ -153,6 +154,8 @@ export function WhatsAppConnectionCard({ credentials }: { credentials: string })
       {view.businessApp && view.historyStatus && <div><dt>Conversas do celular</dt>
         <dd>{HISTORY_LABEL[view.historyStatus] ?? view.historyStatus}{view.historyStatus === 'IN_PROGRESS' ? ` (${view.historyProgress}%)` : ''}</dd></div>}
     </dl>}
+
+    {view && connected && <WhatsAppSpending key={view.connectedAt ?? ''} credentials={credentials} />}
 
     {view && connected && view.templates && view.templates.length > 0 && <TemplateList templates={view.templates}
       busy={busy === 'templates'} onRetry={() => void run('templates', () => api.retryWhatsAppTemplates(credentials))} />}

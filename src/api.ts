@@ -230,9 +230,11 @@ export type SaleDetails = {
   updatedBy?: string | null; updatedAt?: string | null
 }
 
-/** Ficha do cliente no pedido: CPF, e-mail, quem recebe e o local. Tudo opcional. */
+/** Ficha do cliente no pedido: CPF, e-mail, quem recebe (até duas pessoas) e o local. Tudo opcional. */
 export type CustomerDetails = {
   cpf: string | null; email: string | null; recipientName: string | null; recipientPhone: string | null
+  /** Segunda pessoa que pode receber a poltrona (opcional). */
+  recipientName2?: string | null; recipientPhone2?: string | null
   placeType: 'CASA' | 'CONDOMINIO' | 'APARTAMENTO' | null; parking: string | null; floor: string | null
   updatedBy?: string | null; updatedAt?: string | null
 }
@@ -437,6 +439,20 @@ export type WhatsAppConnectionView = {
  * PAUSED, DISABLED), FAILED quando a Meta recusou criar (reason diz o motivo) ou WAITING antes da primeira conferência.
  */
 export type WhatsAppTemplateStatus = { name: string; label: string; status: string; reason: string | null }
+/**
+ * Gasto do mês com as mensagens do WhatsApp conectado, como a Meta informa (aproximado: a fatura pode ter impostos,
+ * créditos e ajustes). month: AAAA-MM. total: null quando a Meta não informa valores (costAvailable false).
+ * categories: só as mensagens cobradas, da mais cara para a mais barata. days: AAAA-MM-DD, só os dias com mensagens.
+ */
+export type WhatsAppSpending = {
+  month: string; currency: string | null; costAvailable: boolean; total: number | null
+  paidMessages: number; freeMessages: number
+  categories: { category: string; messages: number; cost: number }[]
+  days: { date: string; messages: number; cost: number }[]
+  updatedAt: string
+  /** Conta do WhatsApp e empresa na Meta, para abrir o Gerenciador do WhatsApp e o Faturamento (não são segredos). */
+  wabaId?: string | null; businessId?: string | null
+}
 /** Dados públicos para abrir a janela da Meta (state amarra a conclusão a esta tentativa). */
 export type WhatsAppConnectStart = { state: string; appId: string; configId: string; graphApiVersion: string }
 export type WhatsAppConnectComplete = {
@@ -630,6 +646,9 @@ export const api = {
     request<{ enabled: boolean }>(credentials, `/anticipations/automatic?branchId=${encodeURIComponent(branchId)}`,
       { method: 'PUT', body: JSON.stringify({ enabled }) }),
   whatsAppConnection: (credentials: string) => request<WhatsAppConnectionView>(credentials, '/whatsapp-connection'),
+  /** month: AAAA-MM; sem ele, o mês atual. */
+  whatsAppSpending: (credentials: string, month?: string) =>
+    request<WhatsAppSpending>(credentials, `/whatsapp-connection/spending${month ? `?month=${month}` : ''}`),
   startWhatsAppConnection: (credentials: string) =>
     request<WhatsAppConnectStart>(credentials, '/whatsapp-connection/session', { method: 'POST' }),
   completeWhatsAppConnection: (credentials: string, body: WhatsAppConnectComplete) =>

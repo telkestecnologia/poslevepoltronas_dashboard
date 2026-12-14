@@ -86,6 +86,9 @@ export function FinancePage({ credentials }: { credentials: string }) {
   const [branches, setBranches] = useState<Branch[]>([])
   const [report, setReport] = useState<FinancialReport | null>(null)
   const [allReport, setAllReport] = useState<FinancialReport | null>(null)
+  // Saldo acumulado: todas as filiais ou uma só, escolhida no próprio saldo (não mexe na filial do card do mês).
+  const [balanceBranchId, setBalanceBranchId] = useState('')
+  const [branchBalance, setBranchBalance] = useState<{ branchId: string; cents: number } | null>(null)
   // Meses do card (Entradas/Saídas/Resultado): do início do período até 12 meses à frente, para ver os previstos.
   const [cardReport, setCardReport] = useState<FinancialReport | null>(null)
   const [monthIndex, setMonthIndex] = useState<number | null>(null)
@@ -127,6 +130,15 @@ export function FinancePage({ credentials }: { credentials: string }) {
   }, [credentials, from, to, branchId, page, reloadKey])
 
   useEffect(() => { setMonthIndex(null) }, [from, to, branchId])
+
+  useEffect(() => {
+    if (!balanceBranchId) return
+    let active = true
+    void api.finance(credentials, { from, to, branchId: balanceBranchId, page: 0, size: 1 })
+      .then(data => { if (active) setBranchBalance({ branchId: balanceBranchId, cents: data.balanceCents }) })
+      .catch(() => { if (active) setBranchBalance(null) })
+    return () => { active = false }
+  }, [credentials, from, to, balanceBranchId, reloadKey])
 
   // Resultado por filial (igual ao app): lançamentos de todas as filiais no mês mostrado nas setas.
   const monthList = cardReport?.monthly ?? report?.monthly ?? []
@@ -242,6 +254,17 @@ export function FinancePage({ credentials }: { credentials: string }) {
     }
   }
 
+  const officialBranches = onlyOfficialBranches(branches, branch => branch.name)
+  const balanceCents = balanceBranchId
+    ? branchBalance?.branchId === balanceBranchId ? branchBalance.cents : null
+    : (allReport ?? report)?.balanceCents ?? null
+  const balanceSelect = <label className="finance-month-branch finance-balance-branch"><span className="sr-only">Saldo de qual filial</span>
+    <select value={balanceBranchId} onChange={event => setBalanceBranchId(event.target.value)}>
+      <option value="">Todas as filiais</option>
+      {officialBranches.map(branch => <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
+    </select></label>
+  const balanceText = balanceCents == null ? '...' : currency(balanceCents)
+
   return <>
     <div className="page-heading with-action finance-heading">
       <div>
@@ -250,7 +273,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
       </div>
       {/* No computador: o saldo acumulado no meio do topo, ao lado do título. */}
       {report && <div className="finance-heading-balance">
-        <span>Saldo acumulado</span><strong>{currency((allReport ?? report).balanceCents)}</strong><small>todas as filiais, até hoje</small>
+        <span>Saldo acumulado</span><strong>{balanceText}</strong><small>{balanceSelect} até hoje</small>
       </div>}
       <div className="finance-actions">
         <button type="button" className="button secondary" onClick={() => setReloadKey(key => key + 1)}
@@ -284,9 +307,10 @@ export function FinancePage({ credentials }: { credentials: string }) {
     {report && <div className={loading ? 'finance-content is-loading' : 'finance-content'} aria-busy={loading}>
       <div className="finance-summary">
         <div className="panel finance-summary-card balance">
-          <span>Saldo acumulado</span><strong>{currency((allReport ?? report).balanceCents)}</strong>
+          <span>Saldo acumulado</span><strong>{balanceText}</strong>
+          {balanceSelect}
           {/* Lançamentos de dias futuros (previstos) só entram no saldo quando a data chegar. */}
-          <small>Total de todas as filiais até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
+          <small>Total {balanceBranchId ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
           {loading && <span className="finance-loading" role="status">Atualizando dados...</span>}
         </div>
       </div>
