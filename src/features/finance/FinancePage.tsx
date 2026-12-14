@@ -9,6 +9,8 @@ import { announceSaved } from '../../components/SavedToast'
 import { OutflowModal, categoryLabel } from './OutflowModal'
 import { AnticipationPanel } from './Anticipation'
 import './financeReport.css'
+import { AllBranchesOption } from '../../components/BranchScopePicker'
+import { useBranchScope } from '../../utils/branchScope'
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
@@ -88,6 +90,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
   const [allReport, setAllReport] = useState<FinancialReport | null>(null)
   // Saldo acumulado: todas as filiais ou uma só, escolhida no próprio saldo (não mexe na filial do card do mês).
   const [balanceBranchId, setBalanceBranchId] = useState('')
+  // Filial escolhida na Visão geral: o "todas" do Financeiro já é só ela.
+  const panelScope = useBranchScope()
   const [branchBalance, setBranchBalance] = useState<{ branchId: string; cents: number } | null>(null)
   // Meses do card (Entradas/Saídas/Resultado): do início do período até 12 meses à frente, para ver os previstos.
   const [cardReport, setCardReport] = useState<FinancialReport | null>(null)
@@ -260,7 +264,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
     : (allReport ?? report)?.balanceCents ?? null
   const balanceSelect = <label className="finance-month-branch finance-balance-branch"><span className="sr-only">Saldo de qual filial</span>
     <select value={balanceBranchId} onChange={event => setBalanceBranchId(event.target.value)}>
-      <option value="">Todas as filiais</option>
+      <AllBranchesOption value="" />
       {officialBranches.map(branch => <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
     </select></label>
   const balanceText = balanceCents == null ? '...' : currency(balanceCents)
@@ -310,7 +314,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
           <span>Saldo acumulado</span><strong>{balanceText}</strong>
           {balanceSelect}
           {/* Lançamentos de dias futuros (previstos) só entram no saldo quando a data chegar. */}
-          <small>Total {balanceBranchId ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
+          <small>Total {balanceBranchId || panelScope ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
           {loading && <span className="finance-loading" role="status">Atualizando dados...</span>}
         </div>
       </div>
@@ -330,7 +334,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
               <button type="button" aria-label="Mês anterior" disabled={shownIndex <= 0} onClick={() => setMonthIndex(shownIndex - 1)}><ChevronLeft size={20} /></button>
               <div className="finance-month-center"><strong>{monthName.format(new Date(`${shownMonth.start}T12:00:00Z`))}</strong><label className="finance-month-branch"><span className="sr-only">Trocar filial</span>
                 <select value={branchId} onChange={event => { setBranchId(event.target.value); setPage(0) }}>
-                  <option value="">Todas as filiais</option>
+                  <AllBranchesOption value="" />
                   {onlyOfficialBranches(branches, branch => branch.name).map(branch =>
                     <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
                 </select></label></div>

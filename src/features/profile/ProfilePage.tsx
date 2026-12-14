@@ -36,7 +36,7 @@ export function ProfilePage({ credentials, onCredentialsChanged, partner = false
 
   const load = useCallback(() => (partner
     ? api.account(credentials).then(me => { setAccount(me); setError('') })
-    : Promise.all([api.account(credentials), api.team(credentials), api.branches(credentials)])
+    : Promise.all([api.account(credentials), api.team(credentials), api.allBranches(credentials)])
       .then(([me, members, branchList]) => { setAccount(me); setTeam(members); setBranches(branchList); setError('') }))
     .catch(failure => { setTeam(current => current ?? []); setError(getMessage(failure)) }), [credentials, partner])
   const branchNames = (ids?: string[]) => {

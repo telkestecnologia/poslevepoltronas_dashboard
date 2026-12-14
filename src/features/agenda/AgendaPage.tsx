@@ -11,6 +11,7 @@ import '../orders/orders-v2.css'
 import '../finance/financeReport.css'
 import './agenda.css'
 import { brazilPhoneDigits, displayPhone } from '../../utils/phone'
+import { AllBranchesOption } from '../../components/BranchScopePicker'
 
 type Kind = 'delivery' | 'pickup'
 type View = 'week' | 'month'
@@ -271,7 +272,7 @@ export function AgendaPage({ credentials, admin, onOpenOrder }: Props) {
     <div className="order-pills agenda-pills" role="group" aria-label="Filtros da agenda">
       <label className="order-pill"><span className="order-pill-icon"><Building2 size={15} /></span>
         <select aria-label="Filial" value={branch} onChange={event => { setBranch(event.target.value); setCity('ALL') }}>
-          <option value="ALL">Todas as filiais</option>
+          <AllBranchesOption value="ALL" />
           {sortedBranches.map(item => <option key={item.id} value={item.id}>{branchLabel(item.name)}</option>)}
         </select></label>
       <label className="order-pill"><span className="order-pill-icon"><MapPin size={15} /></span>

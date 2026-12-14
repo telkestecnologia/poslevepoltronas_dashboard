@@ -1,3 +1,4 @@
+import { BRANCH_HEADER, branchScopeHeaders } from './utils/branchScope'
 export type ChairStatus = 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
 
 /** Troca de poltrona com outro pedido: a poltrona chairCode está com o pedido de customerName (start a end). */
@@ -246,7 +247,7 @@ export async function uploadOrderContractFile(credentials: string, orderId: stri
   let response: Response
   try {
     response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/orders/${encodeURIComponent(orderId)}/contract-file`, {
-      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}` },
+      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() },
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar à API. Confira sua internet.')
@@ -264,7 +265,7 @@ export async function uploadOrderEvidenceFile(credentials: string, orderId: stri
   let response: Response
   try {
     response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/orders/${encodeURIComponent(orderId)}/evidence/files`, {
-      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}` },
+      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() },
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar à API. Confira sua internet.')
@@ -287,7 +288,7 @@ export async function sendConversationAttachment(credentials: string, id: string
   let response: Response
   try {
     response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/conversations/${encodeURIComponent(id)}/attachments`, {
-      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}` },
+      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() },
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar à API. Confira sua internet.')
@@ -510,7 +511,7 @@ export async function serverMessage(response: Response): Promise<string | null> 
 /** PDF da equipe (contrato aceito ou comprovante do banco); null quando o pedido não tem. */
 export async function orderPdf(credentials: string, orderId: string, file: 'contract.pdf' | 'pix/receipt.pdf'): Promise<Blob | null> {
   const response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/orders/${encodeURIComponent(orderId)}/${file}`, {
-    headers: { Authorization: `Basic ${credentials}` }, cache: 'no-store',
+    headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() }, cache: 'no-store',
   }).catch(() => null)
   return response?.ok ? response.blob() : null
 }
@@ -522,6 +523,7 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
       ...init,
       headers: {
         ...(credentials ? { Authorization: `Basic ${credentials}` } : {}),
+        ...(credentials ? branchScopeHeaders() : {}),
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...init.headers,
       },
@@ -907,6 +909,8 @@ export const api = {
       body: JSON.stringify(data),
     }),
   branches: (credentials: string) => request<Branch[]>(credentials, '/branches'),
+  /** Todas as filiais, mesmo com uma filial escolhida na Visão geral (para o seletor e a equipe). */
+  allBranches: (credentials: string) => request<Branch[]>(credentials, '/branches', { headers: { [BRANCH_HEADER]: '' } }),
   municipalities: (credentials: string) => request<Municipality[]>(credentials, '/municipalities'),
   blocks: (credentials: string) => request<ManualBlock[]>(credentials, '/blocks'),
   createBlock: (

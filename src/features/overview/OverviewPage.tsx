@@ -5,6 +5,7 @@ import { onlyOfficialBranches } from '../../utils/branches'
 import './attention.css'
 import { OverviewCharts } from './OverviewCharts'
 import { LeadSourcesPanel } from '../leads/LeadSourcesPanel'
+import { BranchScopePicker } from '../../components/BranchScopePicker'
 
 type Props = {
   /** Para os gráficos do computador (buscam o financeiro dos últimos meses). */
@@ -12,6 +13,8 @@ type Props = {
   rentals: RentalOverview
   revenue: RevenueOverview
   onRefresh: () => void
+  /** Administrador: mostra o seletor da filial do painel. */
+  admin?: boolean
   /** "Precisa da sua atenção", logo abaixo dos números. */
   children?: ReactNode
 }
@@ -19,7 +22,7 @@ type Props = {
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 /** Visão geral enxuta, igual à do app: dois números do dia e o que precisa de atenção. O detalhe fica em Financeiro e Poltronas. */
-export function OverviewPage({ credentials, rentals, revenue, onRefresh, children }: Props) {
+export function OverviewPage({ credentials, rentals, revenue, onRefresh, admin, children }: Props) {
   const branches = onlyOfficialBranches(rentals.rentedChairsByBranch, branch => branch.branchName)
   const rented = branches.reduce((sum, branch) => sum + branch.rentedChairs, 0)
   const total = branches.reduce((sum, branch) => sum + branch.totalChairs, 0)
@@ -31,9 +34,12 @@ export function OverviewPage({ credentials, rentals, revenue, onRefresh, childre
           <span className="eyebrow">OPERAÇÃO • PÓS LEVE</span>
           <h1>Visão geral</h1>
         </div>
-        <button className="button secondary" type="button" onClick={onRefresh}>
-          <RefreshCw size={16} /> Atualizar
-        </button>
+        <div className="overview-heading-actions">
+          {admin && credentials && <BranchScopePicker credentials={credentials} />}
+          <button className="button secondary" type="button" onClick={onRefresh}>
+            <RefreshCw size={16} /> Atualizar
+          </button>
+        </div>
       </div>
 
       <div className="overview-stats">
