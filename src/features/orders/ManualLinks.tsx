@@ -90,6 +90,7 @@ export function ContractLinkPanel({ credentials, order, onSigned, allowLink = tr
         const current = await api.customerDetails(credentials, order.id)
         await api.saveCustomerDetails(credentials, order.id, {
           cpf: digits, email: current?.email ?? null, recipientName: current?.recipientName ?? null, recipientPhone: current?.recipientPhone ?? null,
+          recipientName2: current?.recipientName2 ?? null, recipientPhone2: current?.recipientPhone2 ?? null,
           placeType: current?.placeType ?? null, parking: current?.parking ?? null, floor: current?.floor ?? null,
         })
       }

@@ -230,9 +230,11 @@ export type SaleDetails = {
   updatedBy?: string | null; updatedAt?: string | null
 }
 
-/** Ficha do cliente no pedido: CPF, e-mail, quem recebe e o local. Tudo opcional. */
+/** Ficha do cliente no pedido: CPF, e-mail, quem recebe (até duas pessoas) e o local. Tudo opcional. */
 export type CustomerDetails = {
   cpf: string | null; email: string | null; recipientName: string | null; recipientPhone: string | null
+  /** Segunda pessoa que pode receber a poltrona (opcional). */
+  recipientName2?: string | null; recipientPhone2?: string | null
   placeType: 'CASA' | 'CONDOMINIO' | 'APARTAMENTO' | null; parking: string | null; floor: string | null
   updatedBy?: string | null; updatedAt?: string | null
 }

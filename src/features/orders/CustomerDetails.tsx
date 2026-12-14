@@ -7,7 +7,7 @@ import { centsText, EMPTY_SALE, SaleDetailsFields, summaryRows, usePricingPlans 
 import './manual-order.css'
 
 export const EMPTY_CUSTOMER: CustomerDetails = {
-  cpf: null, email: null, recipientName: null, recipientPhone: null, placeType: null, parking: null, floor: null,
+  cpf: null, email: null, recipientName: null, recipientPhone: null, recipientName2: null, recipientPhone2: null, placeType: null, parking: null, floor: null,
 }
 
 export const placeLabels = { CASA: 'Casa', CONDOMINIO: 'Condomínio', APARTAMENTO: 'Apartamento' } as const
@@ -34,13 +34,17 @@ export function CustomerIdFields({ value, onChange }: { value: CustomerDetails; 
   </>
 }
 
-/** Quem recebe e as informações do local (etapa Endereço do cadastro). */
+/** Quem recebe (até duas pessoas) e as informações do local (etapa Endereço do cadastro). */
 export function DeliveryPlaceFields({ value, onChange }: { value: CustomerDetails; onChange: (changes: Partial<CustomerDetails>) => void }) {
   return <>
     <label>Quem vai receber a poltrona<input value={value.recipientName ?? ''} maxLength={120} placeholder="Nome de quem recebe"
       onChange={event => onChange({ recipientName: event.target.value })} /></label>
     <label>Celular de quem vai receber<input type="tel" inputMode="numeric" value={formatPhone(value.recipientPhone ?? '')} maxLength={15}
       placeholder="(85) 99999-9999" onChange={event => onChange({ recipientPhone: event.target.value.replace(/\D/g, '').slice(0, 11) })} /></label>
+    <label>Outra pessoa que pode receber <em>(opcional)</em><input value={value.recipientName2 ?? ''} maxLength={120} placeholder="Nome da 2ª pessoa"
+      onChange={event => onChange({ recipientName2: event.target.value })} /></label>
+    <label>Celular da outra pessoa <em>(opcional)</em><input type="tel" inputMode="numeric" value={formatPhone(value.recipientPhone2 ?? '')} maxLength={15}
+      placeholder="(85) 99999-9999" onChange={event => onChange({ recipientPhone2: event.target.value.replace(/\D/g, '').slice(0, 11) })} /></label>
     <div className="mw-wide sd-field"><span>É casa, condomínio ou apartamento?</span>
       <div className="sd-pick" role="radiogroup">
         {(Object.keys(placeLabels) as (keyof typeof placeLabels)[]).map(place => <button type="button" key={place} role="radio"
@@ -60,6 +64,7 @@ export function customerRows(customer: CustomerDetails | null): [string, string]
     ['CPF', customer?.cpf ? formatCpf(customer.cpf) : null],
     ['E-mail', customer?.email ?? null],
     ['Quem recebe', [customer?.recipientName, customer?.recipientPhone ? formatPhone(customer.recipientPhone) : null].filter(Boolean).join(' • ') || null],
+    ['Também pode receber', [customer?.recipientName2, customer?.recipientPhone2 ? formatPhone(customer.recipientPhone2) : null].filter(Boolean).join(' • ') || null],
     ['Local', customer?.placeType ? placeLabels[customer.placeType] : null],
     ['Estacionamento', customer?.parking ?? null],
     ['Andar', customer?.floor ?? null],
