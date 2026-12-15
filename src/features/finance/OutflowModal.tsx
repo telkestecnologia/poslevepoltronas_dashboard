@@ -31,7 +31,7 @@ export function categoryLabel(category: string) {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-const METHODS = [['PIX', 'Pix'], ['DINHEIRO', 'Dinheiro'], ['CARTAO', 'Cartão'], ['TRANSFERENCIA', 'Transferência'], ['BOLETO', 'Boleto']] as const
+export const METHODS = [['PIX', 'Pix'], ['DINHEIRO', 'Dinheiro'], ['CARTAO', 'Cartão'], ['TRANSFERENCIA', 'Transferência'], ['BOLETO', 'Boleto']] as const
 const ALL = '__todas__'
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const todayIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' })
@@ -39,7 +39,7 @@ const todayIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Ameri
 const yearAheadIso = () => { const [y, m, d] = todayIso().split('-'); return `${Number(y) + 1}-${m}-${d}` }
 
 /** "70,00" → 7000 centavos. Aceita "70", "70,5", "1.200,00". */
-function toCents(text: string) {
+export function toCents(text: string) {
   const clean = text.replace(/[^\d,]/g, '')
   if (!clean) return 0
   const [reais, centavos = ''] = clean.split(',')

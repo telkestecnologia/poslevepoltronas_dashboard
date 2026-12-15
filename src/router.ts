@@ -5,6 +5,7 @@ import type { Page } from './types'
 const paths: Record<Page, string> = {
   overview: '/',
   finance: '/financeiro',
+  commitments: '/contas-fixas',
   chairs: '/poltronas',
   branches: '/filiais',
   couriers: '/entregadores',
