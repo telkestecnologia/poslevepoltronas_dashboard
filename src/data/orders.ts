@@ -168,10 +168,27 @@ export const currency = (cents: number) =>
 /** Pedido de verdade (site/Isa ou cadastrado à mão): ocupa poltrona, tem valor e segue a operação. */
 export const isRealOrder = (order: Pick<Order, 'source'>) => order.source === 'CHECKOUT' || order.source === 'MANUAL'
 
-/** Quanto falta o cliente pagar num pedido cadastrado à mão (0 nos pedidos do site, que o banco confirma inteiros). */
+/** Pedido do site com o pagamento já confirmado pelo banco: aceita valor extra e pagamento lançado pela equipe. */
+const bankPaid: OrderStatus[] = ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING', 'COMPLETED', 'AWAITING_NEW_DATE']
+
+/** O card Pagamentos vale para o pedido cadastrado à mão e para o do site já pago pelo banco (igual ao backend). */
+export function teamPayments(order: Pick<Order, 'source' | 'status'>) {
+  return order.source === 'MANUAL' || (order.source === 'CHECKOUT' && bankPaid.includes(order.status))
+}
+
+/** Já pago. Pedido do site antigo, sem o valor pago guardado e já confirmado pelo banco, foi pago inteiro. */
+export function paidCents(order: Pick<Order, 'source' | 'status' | 'totalCents' | 'totalPaidCents'>) {
+  if (order.totalPaidCents != null) return order.totalPaidCents
+  return order.source === 'CHECKOUT' && bankPaid.includes(order.status) ? order.totalCents : 0
+}
+
+/**
+ * Quanto falta o cliente pagar: pedido cadastrado à mão, ou do site já pago pelo banco com valor a receber (entrada de
+ * 50% ou valor extra, como uma prorrogação). 0 no pedido do site que ainda aguarda o banco.
+ */
 export function balanceCents(order: Pick<Order, 'source' | 'status' | 'totalCents' | 'totalPaidCents'>) {
-  if (order.source !== 'MANUAL' || order.status === 'CANCELLED') return 0
-  return Math.max(0, order.totalCents - (order.totalPaidCents ?? 0))
+  if (!teamPayments(order) || order.status === 'CANCELLED') return 0
+  return Math.max(0, order.totalCents - paidCents(order))
 }
 
 const beforeDelivery: OrderStatus[] = ['PENDING_PAYMENT', 'PAYMENT_CONFIRMED', 'DELIVERY_PENDING']

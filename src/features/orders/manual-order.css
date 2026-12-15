@@ -168,3 +168,6 @@
 .od-pay-reason { display: grid; gap: 4px; }
 .od-pay-preview { margin: 0; font-weight: 700; color: #1f6f78; }
 .od-pay-preview.bad { color: #b3261e; }
+
+/* Valor extra (ex.: prorrogação), em qualquer pedido com o card Pagamentos. */
+.od-pay-extra { justify-self: start; margin: 8px 0 12px; padding: 6px 12px; font-size: 13px; }
