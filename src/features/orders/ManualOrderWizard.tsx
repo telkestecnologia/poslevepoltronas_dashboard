@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowLeft, ArrowRight, Armchair, Camera, Check, CircleHelp, ClipboardCheck, CreditCard, FileSignature, History, MapPin, MessageCircleOff,
-  Eraser, Percent, PiggyBank, Upload, User, Wallet, X,
+  Percent, PiggyBank, Upload, User, Wallet, X,
 } from 'lucide-react'
 import {
   api, uploadOrderEvidenceFile, type Branch, type Chair, type CustomerDetails, type ManualReason, type Order, type SaleDetails,
@@ -82,10 +82,8 @@ const sizeLabel = (bytes: number) => bytes < 1024 * 1024 ? `${Math.round(bytes /
  * Cadastro manual em etapas (igual ao app): motivo, cliente, endereço, período e poltrona, pagamento, contrato
  * assinado, fotos e revisão. Cada etapa explica o porquê; o pedido só é criado na revisão.
  */
-export function ManualOrderWizard({ credentials, branches, onCreated, onClear }: {
+export function ManualOrderWizard({ credentials, branches, onCreated }: {
   credentials: string; branches: Branch[]; onCreated: (order: Order) => void
-  /** "Limpar campos": apaga o rascunho e recomeça. */
-  onClear: () => void
 }) {
   const official = onlyOfficialBranches(branches, branch => branch.name)
   const options = (official.length ? official : branches).filter(branch => branch.active || official.length === 0)
@@ -369,9 +367,6 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   return <section className="mw" aria-label="Cadastro de pedido manual">
     <div className="mw-top">
       <span className="mw-saved">{draft.conversationId ? 'Dados trazidos da conversa com a Isa • ' : ''}Rascunho salvo automaticamente</span>
-      <button type="button" className="button secondary mw-clear" disabled={!!saving}
-        onClick={() => { if (window.confirm('Limpar todos os campos do pedido manual? O rascunho em aberto será apagado.')) { clearDraft(); onClear() } }}>
-        <Eraser size={15} /> Limpar campos</button>
     </div>
     <ol className="mw-steps" aria-label={`Etapa ${index + 1} de ${STEPS.length}: ${STEPS[index].label}`}>
       {STEPS.map((item, position) => {
