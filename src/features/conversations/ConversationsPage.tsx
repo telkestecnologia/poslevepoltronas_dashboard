@@ -4,6 +4,7 @@ import { api, ApiError, sendConversationAttachment, type Conversation, type Conv
 import { conversationState, customerLabel, customerNumber, nameColor, stageTone } from '../../utils/conversations'
 import { MessageImages, WhatsAppText } from './WhatsAppText'
 import { VoiceRecorder } from './VoiceRecorder'
+import { CustomerLinksCards } from './CustomerLinksCard'
 import { conversationRecap } from './conversationRecap'
 import { getMessage } from '../../utils/errors'
 import './conversations.css'
@@ -166,6 +167,14 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     }
   }
 
+  /** Contrato e pagamento do pedido manual, numa mensagem só; o erro aparece no cartão dos links. */
+  async function sendLinks(id: string, text: string) {
+    const message = await api.replyConversation(credentials, id, text)
+    setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message])
+    void loadChat(id)
+    void loadList()
+  }
+
   const state = selected ? conversationState(selected) : null
   const windowClosed = selected?.channel === 'WHATSAPP' && selected.windowOpen === false
 
@@ -289,6 +298,10 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
             })}
           </div>
           <footer className="wa-composer">
+            {selected.channel === 'WHATSAPP' && selected.customerPhone && <CustomerLinksCards key={selected.id} credentials={credentials}
+              phone={selected.customerPhone} canSend={selected.state === 'HUMAN' && !windowClosed} windowClosed={windowClosed}
+              wasSent={url => messages.some(item => item.role !== 'CUSTOMER' && item.content?.includes(url))}
+              onSend={text => sendLinks(selected.id, text)} />}
             {chatError && <p className="wa-note wa-error">{chatError}</p>}
             {windowClosed ? <p className="wa-note">Passaram 24 horas desde a última mensagem do cliente. O WhatsApp só libera nova mensagem quando ele escrever de novo.</p>
               : <p className="wa-note">{selected.state === 'HUMAN'
