@@ -1,4 +1,4 @@
-import { Armchair, CheckCircle2, ChevronRight, CircleHelp, MapPin, Plus, Search, Settings2, UserRound, Wrench, type LucideIcon } from 'lucide-react'
+import { Armchair, ArrowLeft, CheckCircle2, ChevronRight, CircleHelp, MapPin, Plus, Search, Settings2, UserRound, Wrench, type LucideIcon } from 'lucide-react'
 import type { Branch, Chair, ChairFilter, ChairOption, ChairSituation, ManualBlock } from '../../api'
 import { EmptyState, StatusBadge } from '../../components/common'
 import { CHAIR_PAGE_SIZE } from '../../types'
@@ -68,6 +68,7 @@ export function ChairsPage(props: Props) {
 
   return (
     <>
+      <button type="button" className="branch-back" onClick={onGoBranches}><ArrowLeft size={16} /> Frete e Poltronas</button>
       <div className="page-heading with-action">
         <div>
           <span className="eyebrow">ESTOQUE • PÓS LEVE</span>
@@ -93,6 +94,20 @@ export function ChairsPage(props: Props) {
           })}
         </div>
       </section>
+
+      {/* Antes da lista: no fim da página ninguém achava. */}
+      <BlockManager
+        chairs={options}
+        blocks={blocks}
+        branches={branches}
+        branchId={branchId}
+        onCreate={onCreateBlock}
+        onDelete={onDeleteBlock}
+      />
+      <p className="hint">
+        <CircleHelp size={16} /> Bloqueie datas já comprometidas ou de manutenção para que o site
+        não ofereça a poltrona nesse período.
+      </p>
 
       <section className="panel table-panel">
         <div className="table-toolbar">
@@ -238,17 +253,6 @@ export function ChairsPage(props: Props) {
           </div>
         )}
       </section>
-
-      <BlockManager
-        chairs={options}
-        blocks={blocks}
-        onCreate={onCreateBlock}
-        onDelete={onDeleteBlock}
-      />
-      <p className="hint">
-        <CircleHelp size={16} /> Bloqueie datas já comprometidas ou de manutenção para que o site
-        não ofereça a poltrona nesse período.
-      </p>
     </>
   )
 }

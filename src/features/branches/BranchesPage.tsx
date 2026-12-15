@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Armchair, CheckCircle2, ChevronRight, MapPin, Plus, Search, Wrench } from 'lucide-react'
+import { ArrowLeft, Armchair, CalendarOff, CheckCircle2, ChevronRight, MapPin, Plus, Search, Wrench } from 'lucide-react'
 import { api, type Branch, type BranchInput, type BranchMunicipality, type Chair, type Municipality } from '../../api'
 import { BranchModal } from './BranchModal'
 import { BranchAsaasCard } from './BranchAsaasCard'
@@ -27,7 +27,7 @@ type Props = {
   onToggleFreeShipping: (branch: Branch) => Promise<void>
 }
 
-export function BranchesPage({ branches, activeCounts, onNewBranch, credentials, municipalities, saving, formError, onUpdateBranch, onEditChair, onNewChair, modalOpen }: Props) {
+export function BranchesPage({ branches, activeCounts, onNewBranch, onOpenChairs, credentials, municipalities, saving, formError, onUpdateBranch, onEditChair, onNewChair, modalOpen }: Props) {
   const [enteredId, setEnteredId] = useState<string | null>(null)
   const entered = branches.find(branch => branch.id === enteredId)
   const busyId = null as string | null
@@ -73,7 +73,11 @@ export function BranchesPage({ branches, activeCounts, onNewBranch, credentials,
           municipalities={municipalities} saving={saving} error={formError} onClose={() => {}} onSave={data => onUpdateBranch(entered, data)} />
       </section>
       <section className="panel branch-section">
-        <h2>Poltronas da filial</h2>
+        <div className="branch-section-head">
+          <h2>Poltronas da filial</h2>
+          {/* Abre a tela de Poltronas só com as desta filial, onde ficam os bloqueios por período. */}
+          <button type="button" className="button secondary admin-only" onClick={() => onOpenChairs(entered)}><CalendarOff size={16} /> Bloquear datas</button>
+        </div>
         <BranchChairs credentials={credentials} branchId={entered.id} branchName={entered.name} reload={modalOpen} onEdit={onEditChair} onNew={() => onNewChair(entered.id)} />
       </section>
     </>
