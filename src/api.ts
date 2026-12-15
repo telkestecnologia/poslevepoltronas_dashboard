@@ -397,6 +397,24 @@ export type FinancialReport = {
   /** Nome de quem pagou cada recebimento, pela referência (pedido). */
   payers?: Record<string, string>
 }
+/** Conta fixa (mensal, sem fim definido) ou compra parcelada; cada mês vira uma saída no financeiro. */
+export type FinanceCommitment = {
+  id: string; branchId: string; branchName: string; type: 'RECURRING' | 'INSTALLMENT'; category: string; paymentMethod: string
+  description: string; amountCents: number; totalCents: number | null; installments: number | null; firstDate: string
+  /** Primeiro mês sem a saída (AAAA-MM); null enquanto a conta segue. */
+  endMonth: string | null; createdBy: string; createdAt: string; endedBy: string | null; endedAt: string | null
+}
+export type CommitmentView = {
+  commitment: FinanceCommitment; status: 'ACTIVE' | 'ENDED' | 'FINISHED'
+  /** Meses cujo dia já chegou (já contam no saldo). */
+  postedCount: number; postedCents: number; nextDate: string | null; nextCents: number
+  remainingCents: number | null; lastMonth: string | null
+}
+export type CommitmentsOverview = { items: CommitmentView[]; months: { month: string; totalCents: number }[] }
+export type CommitmentInput = {
+  type: 'RECURRING' | 'INSTALLMENT'; branchId: string; description: string; category: string; paymentMethod: string
+  amountCents?: number; totalCents?: number; installments?: number; firstDate: string
+}
 export type FinanceQuery = { from: string; to: string; branchId: string; page: number; size: number }
 
 /** Situação da antecipação no Asaas. */
@@ -687,6 +705,14 @@ export const api = {
     request<void>(credentials, `/finance/inflows/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteOutflow: (credentials: string, id: string) =>
     request<void>(credentials, `/finance/outflows/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  commitments: (credentials: string) => request<CommitmentsOverview>(credentials, '/finance/commitments'),
+  createCommitment: (credentials: string, data: CommitmentInput) =>
+    request<FinanceCommitment>(credentials, '/finance/commitments', { method: 'POST', body: JSON.stringify(data) }),
+  /** endMonth (AAAA-MM): primeiro mês sem a saída; null retoma a conta. */
+  endCommitment: (credentials: string, id: string, endMonth: string | null) =>
+    request<FinanceCommitment>(credentials, `/finance/commitments/${encodeURIComponent(id)}/end`, { method: 'POST', body: JSON.stringify({ endMonth }) }),
+  deleteCommitment: (credentials: string, id: string) =>
+    request<void>(credentials, `/finance/commitments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   aiKnowledge: (credentials: string) => request<AiKnowledge[]>(credentials, '/ai/knowledge'),
   aiUnanswered: (credentials: string) => request<AiUnansweredQuestion[]>(credentials, '/ai/unanswered'),
   /** Números e datas do menu (contadores e círculos), numa consulta leve só. */
