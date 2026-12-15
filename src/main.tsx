@@ -10,6 +10,7 @@ import './styles.css'
 import './styles-partner.css'
 // Tema só do computador (a partir de 901px); o celular continua igual.
 import './desktop-theme.css'
+import './responsive.css'
 
 installGlobalErrorHandlers()
 
