@@ -1,0 +1,111 @@
+/*
+ * Cards que nunca deixam o número sair (carregado por último, depois dos temas).
+ *
+ * 1. O card vira um "container" e a fonte do valor acompanha a largura DELE (cqi), não a da janela: o menu lateral e o
+ *    zoom do computador mudam a largura do card sem mudar a da janela. 11.5cqi comporta "R$ 12.345.678,90" inteiro.
+ * 2. Toda grade usa minmax(0, 1fr): com 1fr puro, um conteúdo comprido alarga a coluna e empurra os vizinhos.
+ *
+ * Card novo com valor em dinheiro: entre nas duas listas abaixo.
+ */
+.overview-stat, .oc-kpis > div, .finance-summary-card, .finance-month-figures > *, .finance-branch-tile,
+.ant-summary > div, .commitments-months li, .pay-tiles > div, .od-pay, .wa-spending { container-type: inline-size; }
+
+.overview-stat strong { font-size: min(clamp(20px, 2.4vw, 30px), 11.5cqi); }
+.oc-kpis strong { font-size: min(22px, 13cqi); white-space: nowrap; }
+.finance-summary-card strong { font-size: min(clamp(19px, 2vw, 27px), 11.5cqi); }
+.dashboard-shell .finance-month-figures strong { font-size: min(20px, 11.5cqi); white-space: nowrap; }
+.dashboard-shell .finance-branch-tile b { font-size: min(17px, 11.5cqi); }
+.ant-summary strong { font-size: min(22px, 11.5cqi); white-space: nowrap; }
+.commitments-months strong { font-size: min(12.5px, 12cqi); }
+.pay-tiles strong { font-size: min(16px, 15cqi); white-space: nowrap; }
+.wa-spending-total strong { font-size: min(30px, 11.5cqi); }
+
+/* Grades que não crescem com o conteúdo. */
+.finance-summary-card, .oc-card, .ant-panel, .whatsapp-connection, .wa-spending, .mo-recent ul, .dashboard-shell .pay-plan-table { grid-template-columns: minmax(0, 1fr); }
+.finance-month-figures > * { min-width: 0; }
+/* O container não tem largura própria: quem define é o flex, dividindo o espaço entre as filiais. */
+.finance-branch-tiles > * { flex: 1 1 130px; min-width: 0; max-width: 240px; }
+.ant-panel { margin-bottom: 18px; }
+@media (min-width: 641px) { .finance-month-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Seletores: nunca mais largos que a tela. */
+.overview-heading-actions, .ant-head-tools, .branch-scope-picker, .order-pill, .ant-branch, .finance-month-branch { min-width: 0; max-width: 100%; }
+.branch-scope-picker select, .order-pill select, .ant-branch select, .finance-month-branch select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+
+/* Cards de situação dos pedidos: ícone, número e nome na mesma altura, mesmo quando um vizinho tem uma linha a mais. */
+.order-summary-card { align-content: start; }
+
+/* Pedido: Total, Pago e Falta em três colunas só quando cabem; na coluna lateral, uma linha para cada. */
+.od-pay-summary strong { white-space: nowrap; }
+@container (max-width: 460px) {
+  .od-pay-summary { grid-template-columns: minmax(0, 1fr); }
+  .od-pay-summary div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+}
+.ml-share-actions .button { max-width: 100%; white-space: normal; }
+.od-customer-name { overflow-wrap: anywhere; }
+
+/* Extrato: "Excluir" e "Copiar" descem de linha em vez de passar por cima da coluna Filial. */
+.finance-entry-description { flex: 1; }
+.finance-entry-description small.finance-ref { flex-wrap: wrap; }
+.finance-ref .finance-delete { margin-left: 0; }
+
+/* Etiquetas dos pedidos recentes quebram a linha em vez de sair do card. */
+.mo-recent .order-flag { white-space: normal; }
+.mo-recent li button > * { min-width: 0; max-width: 100%; }
+
+/* Quanto custa cada dia: os dias ficam embaixo do nome do plano, e o valor tem a coluna dele. */
+.pay-ruler li { grid-template-columns: 12px minmax(0, 1fr) auto; row-gap: 0; }
+.pay-ruler li small { grid-column: 2; grid-row: 2; }
+.pay-ruler li b { grid-column: 3; grid-row: 1 / span 2; white-space: nowrap; }
+
+/* Computador com a tela estreita: o menu ocupa 260px, então os cards lado a lado passam para linhas próprias. */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .dashboard-shell .finance-heading { flex-wrap: wrap; }
+  .dashboard-shell .finance-heading .finance-actions { margin-left: auto; }
+  .finance-heading-balance { order: 3; flex: 1 0 100%; margin: 0; }
+}
+@media (min-width: 901px) and (max-width: 1500px) {
+  .dashboard-shell .pay-plan-row { grid-template-columns: minmax(110px, 1.3fr) 64px 118px 116px minmax(0, 1.5fr) 76px; }
+  .dashboard-shell .pay-plan-checks { flex-wrap: wrap; }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  .oc-monthly, .oc-occupancy, .oc-branches { grid-column: 1 / -1; grid-row: auto; }
+  .commitments-months ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .od-layout { grid-template-columns: minmax(0, 1fr); }
+  .od-side { position: static; }
+  .content:has(> .pay-summary) { grid-template-columns: minmax(0, 1fr) 280px; }
+  .content:has(> .pay-summary) > .pay-banner { width: 280px; }
+  .dashboard-shell .pay-layout > form:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+  .dashboard-shell .pay-layout > form:first-child > .pay-field { grid-column: 1 / -1; grid-row: auto; }
+  .dashboard-shell .pay-plan-row { grid-template-columns: minmax(0, 1fr) 64px 118px 116px; }
+  .dashboard-shell .pay-plan-row.head > :nth-child(n + 5) { display: none; }
+  .dashboard-shell .pay-plan-checks { grid-column: 1 / 4; }
+}
+/* Extrato em lista quando a tabela não cabe: antes a coluna Valor ficava escondida à direita. */
+@media (max-width: 1250px) {
+  .finance-table-scroll { display: none; }
+  .finance-entry-list { display: block; }
+}
+
+@media (max-width: 640px) {
+  .pay-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pay-tiles > div { padding: 12px 3px; }
+  .ai-navigation { flex-wrap: wrap; }
+  .ai-tabs { flex-wrap: wrap; row-gap: 10px; }
+  .wa-spending-categories li { grid-template-columns: minmax(0, 1fr) auto; }
+  .wa-spending-categories li > span:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .wa-card-lead, .wa-card-foot p, .wa-spending-note { overflow-wrap: anywhere; }
+}
+@media (max-width: 400px) {
+  .finance-month-figures button, .finance-month-figures .net { padding-inline: 6px; }
+  .wa-spending-categories li { grid-template-columns: minmax(0, 1fr); }
+  .wa-spending-categories li > span:nth-child(2) { grid-row: auto; }
+  .page-heading.overview-heading { flex-wrap: wrap; }
+  .ant-head-tools, .ant-branch, .ant-branch select { width: 100%; }
+  .finance-branch-tile strong { font-size: 14px; }
+  .finance-entry-list .finance-entry-description small { white-space: normal; }
+  .commitments-months ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chair-situation-buttons { gap: 8px; }
+  .chair-situation-button { padding-inline: 8px; }
+  .chair-situation-button span { font-size: 0.72rem; }
+}

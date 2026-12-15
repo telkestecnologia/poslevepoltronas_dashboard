@@ -43,10 +43,11 @@
 .od-steps li.current small { color: var(--coral); font-weight: 700; }
 
 .od-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-.od-main, .od-side { display: grid; gap: 18px; min-width: 0; }
+/* minmax(0, 1fr): sem isso um botão ou valor comprido alarga a coluna e os cards saem da tela. */
+.od-main, .od-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 .od-side { position: sticky; top: 18px; }
 
-.od-card { display: grid; gap: 14px; padding: 20px 22px; }
+.od-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px; }
 .od-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .od-card-head > div { display: grid; gap: 5px; }
 .od-card h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--ink); font-weight: 650; }
