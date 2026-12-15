@@ -365,3 +365,17 @@
   .wa-chat-head .lead-origin-chip { margin: 0; padding: 0; font-size: 12px; white-space: nowrap; }
   .wa-assign { padding: 7px 14px; font-size: 13px; }
 }
+
+/* Contrato e pagamento do pedido manual, prontos para enviar na conversa. */
+.wa-composer { grid-template-columns: minmax(0, 1fr); }
+.wa-links { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; justify-items: start; padding: 10px 12px; border: 1px solid #bfe0dc; border-radius: 10px; background: #f3fbf9; }
+.wa-links-head { display: flex; align-items: center; gap: 10px; width: 100%; color: #12727d; }
+.wa-links-head span { display: grid; flex: 1; min-width: 0; }
+.wa-links-head strong { color: #17343a; font-size: 14px; }
+.wa-links-head small { color: #5b6f74; font-size: 12.5px; }
+.wa-links-open { border: 0; background: none; color: #12727d; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.wa-links-text { width: 100%; max-height: 170px; margin: 0; padding: 9px 12px; overflow: auto; border-radius: 8px; background: #d9fdd3; color: #111b21; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-links-note { margin: 0; color: #5b6f74; font-size: 13px; }
+.wa-links-error { margin: 0; color: #b42318; font-size: 13px; font-weight: 600; }
+.wa-links .button { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 640px) { .wa-links-text { max-height: 110px; } }

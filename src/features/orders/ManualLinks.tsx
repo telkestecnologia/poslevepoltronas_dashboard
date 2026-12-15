@@ -9,6 +9,7 @@ import { getMessage } from '../../utils/errors'
 import { toCents, todayIso } from '../../utils/money'
 import { formatPhone } from '../../utils/phone'
 import { formatCpf } from './CustomerDetails'
+import { linksMessage, missingCents, prepareCustomerLinks } from './customerLinks'
 import './manual-links.css'
 
 const POLL_MS = 5000
@@ -20,16 +21,17 @@ const phoneLabel = (phone: string) => formatPhone(phone.replace(/^55/, ''))
 const whatsappUrl = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
 
 /** Link pronto: enviar pelo WhatsApp para o celular cadastrado, copiar ou abrir. */
-function ShareLink({ url, phone, message }: { url: string; phone: string; message: string }) {
+function ShareLink({ url, paymentUrl, phone, message }: { url: string; paymentUrl?: string | null; phone: string; message: string }) {
   const [copied, setCopied] = useState(false)
   return <div className="ml-share">
     <div className="ml-url"><Link2 size={15} /><span>{url}</span></div>
+    {paymentUrl && <div className="ml-url"><CreditCard size={15} /><span>{paymentUrl}</span></div>}
     <div className="ml-share-actions">
       <a className="button primary" href={whatsappUrl(phone, message)} target="_blank" rel="noopener noreferrer">
         <MessageCircle size={16} /> Enviar pelo WhatsApp para {phoneLabel(phone)}</a>
-      <button type="button" className="button secondary" onClick={() => void navigator.clipboard.writeText(url)
+      <button type="button" className="button secondary" onClick={() => void navigator.clipboard.writeText(paymentUrl ? message : url)
         .then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) })}>
-        {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copiado' : 'Copiar link'}</button>
+        {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copiado' : paymentUrl ? 'Copiar a mensagem com os dois links' : 'Copiar link'}</button>
       {navigator.share && <button type="button" className="button secondary"
         onClick={() => void navigator.share({ title: 'Pós Leve', text: message }).catch(() => undefined)}>Compartilhar</button>}
     </div>
@@ -65,6 +67,16 @@ export function ContractLinkPanel({ credentials, order, onSigned, allowLink = tr
   const [error, setError] = useState('')
   const [cpf, setCpf] = useState('')
   const [needsCpf, setNeedsCpf] = useState(false)
+  // Link de pagamento enviado junto com o contrato (a cliente só consegue pagar depois de aceitar).
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null)
+  const ready = state?.status === 'READY' || state?.status === 'DECLINED'
+  useEffect(() => {
+    if (!allowLink || !ready || missingCents(order) <= 0) return
+    let active = true
+    void api.paymentLink(credentials, order.id).then(found => { if (active) setPaymentUrl(found.url) }).catch(() => undefined)
+    return () => { active = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [credentials, order.id, allowLink, ready])
 
   // Acompanha a assinatura: a cada poucos segundos enquanto o link está com a cliente.
   useEffect(() => {
@@ -95,7 +107,9 @@ export function ContractLinkPanel({ credentials, order, onSigned, allowLink = tr
           placeType: current?.placeType ?? null, parking: current?.parking ?? null, floor: current?.floor ?? null,
         })
       }
-      setState(await api.prepareContractLink(credentials, order.id))
+      const links = await prepareCustomerLinks(credentials, order)
+      setPaymentUrl(links.paymentUrl)
+      setState(await api.contractLink(credentials, order.id))
       setNeedsCpf(false)
     } catch (cause) {
       const message = getMessage(cause)
@@ -124,8 +138,7 @@ export function ContractLinkPanel({ credentials, order, onSigned, allowLink = tr
     <p className="ml-ok"><Check size={18} /> Contrato assinado anexado ao pedido. Etapa salva.</p>
   </div>
 
-  const message = state?.url ? `Olá, ${firstName(order.customerName)}! Aqui está o contrato da locação da sua poltrona Pós Leve. `
-    + `É só ler até o final e tocar em "Aceito": ${state.url}` : ''
+  const message = state?.url ? linksMessage(order, state.url, paymentUrl) : ''
   return <div className="ml-box">
     {allowLink && <div className="ml-tabs" role="tablist">
       <button type="button" role="tab" aria-selected={mode === 'link'} className={mode === 'link' ? 'on' : ''} onClick={() => setMode('link')}>
@@ -137,16 +150,16 @@ export function ContractLinkPanel({ credentials, order, onSigned, allowLink = tr
     {mode === 'link' && <>
       {!state || state.status === 'NONE' ? <>
         <p className="ml-help">O sistema gera o mesmo contrato do site, com os dados deste pedido. A cliente lê no celular e toca em “Aceito”.
-          Assim que ela assinar, esta etapa é salva sozinha. O pagamento fica com a equipe: na próxima etapa você envia o link ou registra o que ela pagou.</p>
+          O link de pagamento vai junto: ela só consegue pagar depois de aceitar o contrato.</p>
         {needsCpf && <label className="ml-field">CPF da cliente (vai no contrato)
           <input inputMode="numeric" value={formatCpf(cpf)} maxLength={14} placeholder="000.000.000-00" onChange={event => setCpf(event.target.value)} /></label>}
         <button type="button" className="button primary" disabled={busy || !state} onClick={() => void generate()}>
-          <FileSignature size={16} /> {busy ? 'Gerando o contrato...' : 'Gerar contrato e link'}</button>
+          <FileSignature size={16} /> {busy ? 'Gerando o contrato...' : missingCents(order) > 0 ? 'Gerar contrato e link de pagamento' : 'Gerar contrato e link'}</button>
       </> : <>
         {state.status === 'DECLINED'
           ? <p className="ml-warn">A cliente tocou em “Não aceito”{state.declinedAt ? ` em ${when(state.declinedAt)}` : ''}. Converse com ela; o link continua valendo se ela mudar de ideia.</p>
           : <p className="ml-wait"><span className="ml-pulse" /> Aguardando a cliente assinar. Esta tela atualiza sozinha.</p>}
-        {state.url && <ShareLink url={state.url} phone={state.phone} message={message} />}
+        {state.url && <ShareLink url={state.url} paymentUrl={paymentUrl} phone={state.phone} message={message} />}
         <details className="ml-contract"><summary><FileSignature size={16} /> Ver o contrato enviado</summary>
           <div className="ml-contract-text">{state.title && <h3>{state.title}</h3>}
             {state.sections?.map((section, index) => <section key={index}>{section.title && <h4>{section.title}</h4>}

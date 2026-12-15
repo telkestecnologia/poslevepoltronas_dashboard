@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  ArrowLeft, ArrowRight, Armchair, Camera, Check, CircleHelp, ClipboardCheck, CreditCard, FileSignature, History, MapPin, MessageCircleOff,
+  ArrowLeft, ArrowRight, Armchair, Camera, Check, CircleHelp, ClipboardCheck, CreditCard, FileSignature, History, MapPin, MessageCircle, MessageCircleOff,
   Percent, PiggyBank, Upload, User, Wallet, X,
 } from 'lucide-react'
 import {
@@ -8,6 +8,8 @@ import {
   type PaymentMethod,
 } from '../../api'
 import { ContractLinkPanel, PaymentLinkPanel } from './ManualLinks'
+import { conversationOf, prepareCustomerLinks } from './customerLinks'
+import { go as openPath } from '../../router'
 import { currency, dateLabel, manualReasonLabels, paymentMethodLabels } from '../../data/orders'
 import { DateField } from '../../components/DateField'
 import { branchLabel, onlyOfficialBranches } from '../../utils/branches'
@@ -261,7 +263,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
         : totalCents <= 0 ? 'Informe o valor do aluguel ou do frete.' : !paidState ? 'Diga se a cliente já pagou.'
         : paidState === 'PART' && (paidCents <= 0 || paidCents >= totalCents) ? 'Informe quanto a cliente já pagou (menos que o total).' : ''
       case 'contract': return order?.status === 'PENDING_CONTRACT'
-        ? 'Envie o contrato para a cliente assinar ou anexe o contrato assinado. Se precisar sair, o pedido continua de onde parou na tela dele.' : ''
+        ? 'A cliente ainda não assinou. Envie pelo Atendimento ou conclua e abra o pedido: ele continua na tela dele.' : ''
       default: return ''
     }
   }
@@ -359,6 +361,26 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
       onCreated(current)
     } catch (cause) {
       setError(getMessage(cause))
+    } finally {
+      setSaving('')
+    }
+  }
+
+  /** Gera contrato e pagamento e abre a conversa da cliente com a mensagem pronta; sem conversa, abre o pedido. */
+  async function sendFromConversation() {
+    if (!order) return
+    setError('')
+    setSaving('Preparando os links...')
+    try {
+      await prepareCustomerLinks(credentials, order)
+      const conversationId = (await conversationOf(credentials, order, draft.conversationId))?.id
+      // O pedido já está salvo: o cadastro termina aqui e o próximo começa em branco.
+      clearDraft()
+      if (conversationId) openPath(`/conversas/${encodeURIComponent(conversationId)}`)
+      else onCreated(order)
+    } catch (cause) {
+      const message = getMessage(cause)
+      setError(/CPF/i.test(message) ? `${message}. Clique em “Gerar contrato” acima para informar o CPF.` : message)
     } finally {
       setSaving('')
     }
@@ -511,10 +533,17 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
 
       {step === 'contract' && <Panel icon={FileSignature} title="Contrato"
         why={delivered ? 'A poltrona já está com a cliente: anexe o contrato assinado fora do sistema, se tiver. Pode seguir e anexar depois.'
-          : 'O mesmo contrato do site, com os dados deste pedido. Envie o link para o celular da cliente; quando ela assinar, a etapa é salva sozinha e você segue para o pagamento quando quiser.'}>
+          : 'O mesmo contrato do site, com os dados deste pedido. O link de pagamento vai junto, e a cliente só consegue pagar depois de aceitar o contrato.'}>
         {!order ? <p className="mw-soft">Carregando o pedido...</p>
           : <ContractLinkPanel key={order.id} credentials={credentials} order={order} allowLink={!delivered}
             onSigned={setOrder} />}
+        {/* Não precisa esperar a assinatura aqui: o pedido já está salvo e segue pela conversa ou pela tela dele. */}
+        {order?.status === 'PENDING_CONTRACT' && !delivered && <div className="mw-handoff">
+          <p><strong>Não precisa esperar a assinatura.</strong> O pedido está salvo e a poltrona, reservada.</p>
+          <button type="button" className="button primary" disabled={!!saving} onClick={() => void sendFromConversation()}>
+            <MessageCircle size={16} /> Enviar contrato e pagamento pelo Atendimento</button>
+          <button type="button" className="button secondary" disabled={!!saving} onClick={() => void submit()}>Concluir e abrir o pedido</button>
+        </div>}
       </Panel>}
 
       {step === 'payment' && <Panel icon={CreditCard} title="Pagamento"
