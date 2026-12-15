@@ -1,6 +1,6 @@
 /* Contrato e pagamento por link do pedido manual (cadastro e tela do pedido). */
-.ml-box { display: grid; gap: 14px; }
-.ml-card { display: grid; gap: 12px; }
+.ml-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ml-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ml-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .ml-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; border: 1px solid #cfe0e2;
   background: #fff; color: #23434a; font-weight: 700; font-size: 13.5px; cursor: pointer; }
@@ -8,7 +8,7 @@
 .ml-help { margin: 0; color: #4f6b71; font-size: 14px; line-height: 1.5; }
 .ml-amount { margin: 0; font-size: 15px; color: #23434a; }
 .ml-amount strong { font-size: 20px; color: #0d4f57; }
-.ml-share { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: #f2f9f8; border: 1px solid #cfe9e6; }
+.ml-share { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 14px; background: #f2f9f8; border: 1px solid #cfe9e6; }
 .ml-url { display: flex; align-items: center; gap: 8px; min-width: 0; color: #12727d; font-size: 13px; font-weight: 600; }
 .ml-url span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
