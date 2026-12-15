@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { BranchScopeBanner } from './BranchScopePicker'
 import {
   Check,
   ChevronRight,
@@ -163,6 +164,7 @@ export function DashboardLayout({
           </div>
         </header>
         <main className="content">
+          <BranchScopeBanner />
           {page !== 'overview' && notice && (
             <div className="toast" role="status">
               <Check size={18} />

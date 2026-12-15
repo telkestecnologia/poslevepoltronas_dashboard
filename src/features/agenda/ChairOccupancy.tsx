@@ -9,6 +9,7 @@ import './chair-occupancy.css'
 import '../orders/manual-order.css'
 import { ManualOrderWizard } from '../orders/ManualOrderWizard'
 import { clearDraft } from '../../utils/manualDraft'
+import { AllBranchesOption } from '../../components/BranchScopePicker'
 
 // Pedidos que seguram a poltrona (mesma regra do Cadastro Manual) e os concluídos, para os dias que já passaram.
 const HOLDING: OrderStatus[] = ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING', 'COMPLETED']
@@ -298,7 +299,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       <div className="occupancy-controls">
       {admin && <label className="order-pill occupancy-branch-pill"><span className="order-pill-icon"><Building2 size={15} /></span>
         <select aria-label="Filial do gráfico" value={branchId} onChange={event => setPicked({ from: agendaBranchId, id: event.target.value })}>
-          <option value="ALL">Todas as filiais</option>
+          <AllBranchesOption value="ALL" />
           {branches.map(item => <option key={item.id} value={item.id}>{branchLabel(item.name)}</option>)}
         </select></label>}
       {/* Novo pedido: o mesmo cadastro do Cadastro Manual, numa janela no meio da tela. */}
