@@ -3,6 +3,7 @@ import { Check, Copy, CreditCard, FileSignature, Link2, MessageCircle, Receipt, 
 import {
   api, uploadOrderContractFile, type ContractLinkState, type Order, type PaymentLinkState, type PaymentMethod,
 } from '../../api'
+import { DateField } from '../../components/DateField'
 import { currency, paymentMethodLabels } from '../../data/orders'
 import { getMessage } from '../../utils/errors'
 import { toCents, todayIso } from '../../utils/money'
@@ -252,7 +253,7 @@ export function PaymentLinkPanel({ credentials, order, onPaid, allowLink = true 
         onChange={event => setAmount(event.target.value)} /></label>
       <label className="ml-field">Forma<select value={method} onChange={event => setMethod(event.target.value as PaymentMethod)}>
         {Object.entries(paymentMethodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label className="ml-field">Pago em<input type="date" value={paidOn} max={todayIso()} onChange={event => setPaidOn(event.target.value)} /></label>
+      <label className="ml-field">Pago em<DateField label="Pago em" value={paidOn} max={todayIso()} onChange={setPaidOn} /></label>
       <button type="button" className="button primary" disabled={busy} onClick={() => void run(() =>
         api.addOrderPayment(credentials, order.id, { amountCents: amount ? toCents(amount) : missing, method, paidOn }))}>
         <Check size={16} /> {busy ? 'Salvando...' : 'Registrar pagamento'}</button>
