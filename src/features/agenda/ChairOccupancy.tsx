@@ -8,7 +8,6 @@ import { getMessage } from '../../utils/errors'
 import './chair-occupancy.css'
 import '../orders/manual-order.css'
 import { ManualOrderWizard } from '../orders/ManualOrderWizard'
-import { clearDraft } from '../../utils/manualDraft'
 import { AllBranchesOption } from '../../components/BranchScopePicker'
 
 // Pedidos que seguram a poltrona (mesma regra do Cadastro Manual) e os concluídos, para os dias que já passaram.
@@ -162,7 +161,6 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   const [data, setData] = useState<{ key: string; days: string[]; chairs: Chair[]; orders: Order[]; blocks: ManualBlock[] } | null>(null)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
-  const [draftVersion, setDraftVersion] = useState(0)
   const request = useRef(0)
   const days = useMemo(() => weekDays(monday), [monday])
   const from = days[0]
@@ -408,8 +406,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
           <button type="button" className="icon-button" aria-label="Fechar (o rascunho continua salvo)" title="Fechar (o rascunho continua salvo)"
             onClick={() => setAdding(false)}><X size={20} /></button>
         </header>
-        <ManualOrderWizard key={draftVersion} credentials={credentials} branches={branches}
-          onClear={() => { clearDraft(); setDraftVersion(value => value + 1) }}
+        <ManualOrderWizard credentials={credentials} branches={branches}
           onCreated={() => { setAdding(false); void load() }} />
       </section>
     </div>}
