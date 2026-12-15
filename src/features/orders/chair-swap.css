@@ -1,0 +1,23 @@
+/* Trocar poltrona: todas as poltronas da filial, com quem está em cada uma. */
+/* A coluna é estreita no computador: nada pode empurrar a largura. */
+.od-chair-swap-form, .cs-list, .cs-moves { grid-template-columns: minmax(0, 1fr); }
+.od-chair-swap-form .od-actions { flex-wrap: wrap; }
+.cs-title { margin: 0; font-size: 13px; font-weight: 700; color: #314a51; }
+.cs-muted { margin: 0; font-size: 13px; color: #60737c; }
+.cs-list { display: grid; gap: 6px; max-height: 340px; overflow-y: auto; padding: 3px; }
+.cs-chair { display: grid; gap: 2px; text-align: left; border: 1px solid #dce6e5; border-radius: 12px; padding: 10px 12px; background: #fff;
+  font: inherit; color: #314a51; cursor: pointer; }
+.cs-chair.on { border-color: #1a9baa; background: #f1faf9; box-shadow: 0 0 0 3px #d7eeeb; }
+.cs-chair:disabled { cursor: default; }
+.cs-chair.blocked { background: #f6f8f8; color: #60737c; }
+.cs-chair-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cs-chair-head em { font-style: normal; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 9px; background: #e9eeee; color: #55696f; }
+.cs-chair.free .cs-chair-head em { background: #d9f3e8; color: #14694a; }
+.cs-chair.occupied .cs-chair-head em { background: #fff0d1; color: #7a5200; }
+.cs-chair small { font-size: 12px; color: #55696f; }
+.cs-chair .cs-reason { color: #b3261e; }
+.cs-moves { display: grid; gap: 8px; border-top: 1px solid #dce6e5; padding-top: 10px; }
+.cs-alert { display: flex; align-items: flex-start; gap: 8px; margin: 0; border-radius: 10px; padding: 9px 11px; background: #fff6df; color: #6b4a00; font-size: 12.5px; }
+.cs-alert svg { flex: none; margin-top: 1px; }
+.od-pay-form label.cs-confirm { display: flex; font-weight: 400; color: #6b4a00; font-size: 12.5px; cursor: pointer; }
+.od-pay-form .cs-confirm input { width: 16px; height: 16px; flex: none; margin: 1px 0 0; padding: 0; }

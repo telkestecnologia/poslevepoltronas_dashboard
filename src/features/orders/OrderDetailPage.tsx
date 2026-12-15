@@ -25,7 +25,8 @@ import logoSymbol from '../../assets/logo-simbolo.png'
 import leaves from '../../assets/folhas-logo.png'
 import './ficha.css'
 import { LeadOriginChip } from '../leads/LeadOriginChip'
-import { ChairSwap, ContractFileCard, OrderNoteCard, PaymentsCard } from './OrderExtras'
+import { ChairSwap } from './ChairSwap'
+import { ContractFileCard, OrderNoteCard, PaymentsCard } from './OrderExtras'
 import { ManualLinksCard } from './ManualLinks'
 import { StepDocument } from './StepDocuments'
 import { SaleDetailsSummary } from './SaleDetailsCard'
@@ -579,7 +580,8 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
 
         {/* O card "Aluguel" saiu: período, poltrona, filial, valores e situação ficam na Ficha do cliente. Aqui só as ações. */}
         {(() => {
-          const canSwap = isRealOrder(order) && !contractOnly && ['PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING'].includes(order.status)
+          const canSwap = isRealOrder(order) && !contractOnly
+            && ['PENDING_CONTRACT', 'PENDING_PAYMENT', 'PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING'].includes(order.status)
           const sandbox = order.status === 'PENDING_PAYMENT' && order.paymentSandbox && !order.paymentMock
           const cancel = order.source === 'MANUAL' && !['CANCELLED', 'COMPLETED'].includes(order.status)
           if (!canSwap && !sandbox && !cancel) return null
