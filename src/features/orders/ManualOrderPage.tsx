@@ -5,7 +5,7 @@ import { dateLabel, orderStatusLabel } from '../../data/orders'
 import { replaceQuery } from '../../router'
 import { branchLabel, chairName } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
-import { clearDraft, draftFromPrefill, draftIsOpen, readDraft, writeDraft } from '../../utils/manualDraft'
+import { draftFromPrefill, draftIsOpen, readDraft, writeDraft } from '../../utils/manualDraft'
 import { ManualOrderWizard } from './ManualOrderWizard'
 import { OrderFichaEditor } from './CustomerDetails'
 import { OrderFlags } from './OrderExtras'
@@ -114,7 +114,6 @@ export function ManualOrderPage({ credentials, onOpenOrder, conversationId, edit
         </header>
         {branches === null ? <div className="empty-state" role="status"><p>Carregando...</p></div>
           : <ManualOrderWizard key={version} credentials={credentials} branches={branches}
-            onClear={() => { clearDraft(); setVersion(value => value + 1) }}
             onCreated={order => { setOpen(false); void loadRecent(); onOpenOrder(order.id) }} />}
       </section>
     </div>}

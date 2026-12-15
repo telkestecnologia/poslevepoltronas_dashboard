@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowLeft, ArrowRight, Armchair, Camera, Check, CircleHelp, ClipboardCheck, CreditCard, FileSignature, History, MapPin, MessageCircleOff,
-  Eraser, Percent, PiggyBank, Upload, User, Wallet, X,
+  Percent, PiggyBank, Upload, User, Wallet, X,
 } from 'lucide-react'
 import {
   api, uploadOrderEvidenceFile, type Branch, type Chair, type CustomerDetails, type ManualReason, type Order, type SaleDetails,
@@ -9,6 +9,7 @@ import {
 } from '../../api'
 import { ContractLinkPanel, PaymentLinkPanel } from './ManualLinks'
 import { currency, dateLabel, manualReasonLabels, paymentMethodLabels } from '../../data/orders'
+import { DateField } from '../../components/DateField'
 import { branchLabel, onlyOfficialBranches } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
 import { toCents, todayIso } from '../../utils/money'
@@ -81,10 +82,8 @@ const sizeLabel = (bytes: number) => bytes < 1024 * 1024 ? `${Math.round(bytes /
  * Cadastro manual em etapas (igual ao app): motivo, cliente, endereço, período e poltrona, pagamento, contrato
  * assinado, fotos e revisão. Cada etapa explica o porquê; o pedido só é criado na revisão.
  */
-export function ManualOrderWizard({ credentials, branches, onCreated, onClear }: {
+export function ManualOrderWizard({ credentials, branches, onCreated }: {
   credentials: string; branches: Branch[]; onCreated: (order: Order) => void
-  /** "Limpar campos": apaga o rascunho e recomeça. */
-  onClear: () => void
 }) {
   const official = onlyOfficialBranches(branches, branch => branch.name)
   const options = (official.length ? official : branches).filter(branch => branch.active || official.length === 0)
@@ -368,9 +367,6 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
   return <section className="mw" aria-label="Cadastro de pedido manual">
     <div className="mw-top">
       <span className="mw-saved">{draft.conversationId ? 'Dados trazidos da conversa com a Isa • ' : ''}Rascunho salvo automaticamente</span>
-      <button type="button" className="button secondary mw-clear" disabled={!!saving}
-        onClick={() => { if (window.confirm('Limpar todos os campos do pedido manual? O rascunho em aberto será apagado.')) { clearDraft(); onClear() } }}>
-        <Eraser size={15} /> Limpar campos</button>
     </div>
     <ol className="mw-steps" aria-label={`Etapa ${index + 1} de ${STEPS.length}: ${STEPS[index].label}`}>
       {STEPS.map((item, position) => {
@@ -443,10 +439,10 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
         <PlanPicker value={sale.plan} plans={plans} onChange={choosePlan} />
         <small className="mw-hint">Com o plano escolhido, a retirada e o aluguel são preenchidos sozinhos. Para outra quantidade de dias, escolha “Outro período”.</small>
         <div className="mw-grid">
-          <label>Dia da entrega<input type="date" value={start} onChange={event => changeStart(event.target.value)} /></label>
+          <label>Dia da entrega<DateField label="Dia da entrega" value={start} onChange={changeStart} /></label>
           <label>Turno da entrega<select value={deliveryTime} onChange={event => setDeliveryTime(event.target.value)}>
             {SHIFTS.map(shift => <option key={shift.value} value={shift.value}>{shift.label}</option>)}</select></label>
-          <label>Dia da retirada<input type="date" value={end} min={start || undefined} onChange={event => setEnd(event.target.value)} /></label>
+          <label>Dia da retirada<DateField label="Dia da retirada" value={end} min={start || undefined} onChange={setEnd} /></label>
           <label>Turno da retirada<select value={pickupTime} onChange={event => setPickupTime(event.target.value)}>
             {SHIFTS.map(shift => <option key={shift.value} value={shift.value}>{shift.label}</option>)}</select></label>
           <label className="mw-wide">Poltrona<select value={chairId} disabled={!available || available.list.length === 0}
@@ -504,7 +500,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated, onClear }:
           {paidState === 'PART' && <label>Quanto já pagou (R$)<input inputMode="decimal" value={partial} onChange={event => setPartial(event.target.value)} placeholder="0,00" /></label>}
           <label>Forma<select value={method} onChange={event => setMethod(event.target.value as PaymentMethod)}>
             {Object.entries(paymentMethodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Pago em<input type="date" value={paidOn} max={todayIso()} onChange={event => setPaidOn(event.target.value)} /></label>
+          <label>Pago em<DateField label="Pago em" value={paidOn} max={todayIso()} onChange={setPaidOn} /></label>
         </div>}
         {totalCents > 0 && paidState && <p className={`mw-balance ${paidCents >= totalCents ? 'paid' : 'due'}`}>
           {paidCents >= totalCents ? 'Quitado' : `Pago ${currency(paidCents)} • falta ${currency(totalCents - paidCents)}`}</p>}

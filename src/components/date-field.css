@@ -1,0 +1,6 @@
+.date-field { display: block; min-width: 0; }
+.date-field-box { position: relative; display: block; }
+.date-field .date-field-box input { width: 100%; padding-right: 46px; }
+.date-field-box button { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--teal-dark); cursor: pointer; }
+.date-field-box button:focus-visible { outline: 2px solid var(--teal); outline-offset: -3px; }
+.date-field small[role='alert'] { display: block; margin-top: 4px; color: #b3372b; font-size: 12px; font-weight: 600; }
