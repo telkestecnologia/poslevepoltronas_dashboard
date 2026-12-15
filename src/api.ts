@@ -1,8 +1,15 @@
 import { BRANCH_HEADER, branchScopeHeaders } from './utils/branchScope'
 export type ChairStatus = 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
 
-/** Troca de poltrona com outro pedido: a poltrona chairCode está com o pedido de customerName (start a end). */
-export type ChairSwapOption = { chairId: string; chairCode: string; orderId: string; customerName: string; start: string; end: string; status: OrderStatus }
+/** Escolha da poltrona de um pedido: todas as da filial, com quem está em cada uma e para onde cada pedido pode ir. */
+export type ChairView = { id: string; code: string; model: string | null; withoutMassage: boolean }
+/** Devolução e entrega no mesmo dia: returning = customerName devolve no dia em que o pedido recebe; senão, recebe no dia em que ele devolve. */
+export type ChairTurnover = { orderId: string; customerName: string; date: string; returning: boolean }
+export type ChairOccupant = { orderId: string; customerName: string; start: string; end: string; status: OrderStatus; withClient: boolean
+  /** Poltronas em que este pedido cabe; a primeira é a sugestão. */
+  destinations: (ChairView & { turnovers: ChairTurnover[] })[] }
+export type ChairPlan = { chair: ChairView; state: 'FREE' | 'OCCUPIED' | 'BLOCKED'; reason: string | null; occupants: ChairOccupant[]; turnovers: ChairTurnover[] }
+export type ChairOptions = { current: ChairView; withClient: boolean; chairs: ChairPlan[] }
 export type Chair = {
   id: string
   code: string
@@ -842,15 +849,13 @@ export const api = {
   /** Solta a poltrona bloqueada da remarcação; o pedido continua aguardando a nova data. */
   rescheduleRelease: (credentials: string, id: string, note?: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/reschedule/release`, { method: 'POST', body: JSON.stringify({ note }) }),
-  /** Troca a poltrona antes da entrega (os dias reservados vão para a nova poltrona). */
-  changeOrderChair: (credentials: string, id: string, chairId: string, note: string) =>
-    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/chair`, { method: 'PATCH', body: JSON.stringify({ chairId, note }) }),
-  /** Poltronas ocupadas no período por um único outro pedido com o qual dá para trocar (cada um cabe na do outro). */
-  orderChairSwaps: (credentials: string, id: string) =>
-    request<ChairSwapOption[]>(credentials, `/orders/${encodeURIComponent(id)}/chair/swaps`),
-  /** Troca a poltrona deste pedido com a do pedido orderId, de uma vez. */
-  swapOrderChair: (credentials: string, id: string, orderId: string, note: string) =>
-    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/chair/swap`, { method: 'POST', body: JSON.stringify({ orderId, note }) }),
+  /** Todas as poltronas da filial para o pedido: livres, ocupadas (e para onde vai quem está nela) e indisponíveis. */
+  orderChairOptions: (credentials: string, id: string) =>
+    request<ChairOptions>(credentials, `/orders/${encodeURIComponent(id)}/chair/options`),
+  /** Põe o pedido na poltrona e move, de uma vez, os pedidos que estavam nela. */
+  arrangeOrderChair: (credentials: string, id: string, data: { chairId: string; moves: { orderId: string; chairId: string }[]
+    confirmWithClient: boolean; note?: string }) =>
+    request<Order>(credentials, `/orders/${encodeURIComponent(id)}/chair/arrange`, { method: 'POST', body: JSON.stringify(data) }),
   /** Cor da barra do pedido na Ocupação; vazia volta à cor da situação. */
   changeCalendarColor: (credentials: string, id: string, color: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/calendar-color`, { method: 'PATCH', body: JSON.stringify({ color }) }),
