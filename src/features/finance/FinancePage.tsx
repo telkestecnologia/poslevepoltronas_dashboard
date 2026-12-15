@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Banknote, CalendarCog, Check, Copy, CreditCard, FileText, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Search, Trash2, Wallet, X } from 'lucide-react'
+import { Banknote, CalendarCog, Repeat, Check, Copy, CreditCard, FileText, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Search, Trash2, Wallet, X } from 'lucide-react'
 import { api, type Branch, type FinanceQuery, type FinancialEntry, type FinancialReport } from '../../api'
 import { branchLabel, onlyOfficialBranches } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
@@ -9,6 +9,9 @@ import { announceSaved } from '../../components/SavedToast'
 import { OutflowModal, categoryLabel } from './OutflowModal'
 import { AnticipationPanel } from './Anticipation'
 import './financeReport.css'
+import { AllBranchesOption } from '../../components/BranchScopePicker'
+import { useBranchScope } from '../../utils/branchScope'
+import './commitments.css'
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
@@ -77,7 +80,7 @@ function isFuture(entry: FinancialEntry) {
   return new Date(entry.occurredAt).getTime() > Date.now()
 }
 
-export function FinancePage({ credentials }: { credentials: string }) {
+export function FinancePage({ credentials, onOpenCommitments }: { credentials: string; onOpenCommitments?: () => void }) {
   const [from, setFrom] = useState(() => monthStart(5))
   const [to, setTo] = useState(today)
   const [branchId, setBranchId] = useState('')
@@ -88,6 +91,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
   const [allReport, setAllReport] = useState<FinancialReport | null>(null)
   // Saldo acumulado: todas as filiais ou uma só, escolhida no próprio saldo (não mexe na filial do card do mês).
   const [balanceBranchId, setBalanceBranchId] = useState('')
+  // Filial escolhida na Visão geral: o "todas" do Financeiro já é só ela.
+  const panelScope = useBranchScope()
   const [branchBalance, setBranchBalance] = useState<{ branchId: string; cents: number } | null>(null)
   // Meses do card (Entradas/Saídas/Resultado): do início do período até 12 meses à frente, para ver os previstos.
   const [cardReport, setCardReport] = useState<FinancialReport | null>(null)
@@ -260,7 +265,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
     : (allReport ?? report)?.balanceCents ?? null
   const balanceSelect = <label className="finance-month-branch finance-balance-branch"><span className="sr-only">Saldo de qual filial</span>
     <select value={balanceBranchId} onChange={event => setBalanceBranchId(event.target.value)}>
-      <option value="">Todas as filiais</option>
+      <AllBranchesOption value="" />
       {officialBranches.map(branch => <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
     </select></label>
   const balanceText = balanceCents == null ? '...' : currency(balanceCents)
@@ -276,6 +281,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
         <span>Saldo acumulado</span><strong>{balanceText}</strong><small>{balanceSelect} até hoje</small>
       </div>}
       <div className="finance-actions">
+        {onOpenCommitments && <button type="button" className="button secondary finance-commitments-open" onClick={onOpenCommitments}>
+          <Repeat size={16} /> Contas fixas e parcelas</button>}
         <button type="button" className="button secondary" onClick={() => setReloadKey(key => key + 1)}
           disabled={loading}><RefreshCw size={16} /> Atualizar</button>
       </div>
@@ -310,7 +317,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
           <span>Saldo acumulado</span><strong>{balanceText}</strong>
           {balanceSelect}
           {/* Lançamentos de dias futuros (previstos) só entram no saldo quando a data chegar. */}
-          <small>Total {balanceBranchId ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
+          <small>Total {balanceBranchId || panelScope ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
           {loading && <span className="finance-loading" role="status">Atualizando dados...</span>}
         </div>
       </div>
@@ -330,7 +337,7 @@ export function FinancePage({ credentials }: { credentials: string }) {
               <button type="button" aria-label="Mês anterior" disabled={shownIndex <= 0} onClick={() => setMonthIndex(shownIndex - 1)}><ChevronLeft size={20} /></button>
               <div className="finance-month-center"><strong>{monthName.format(new Date(`${shownMonth.start}T12:00:00Z`))}</strong><label className="finance-month-branch"><span className="sr-only">Trocar filial</span>
                 <select value={branchId} onChange={event => { setBranchId(event.target.value); setPage(0) }}>
-                  <option value="">Todas as filiais</option>
+                  <AllBranchesOption value="" />
                   {onlyOfficialBranches(branches, branch => branch.name).map(branch =>
                     <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
                 </select></label></div>
@@ -402,6 +409,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
                 <span className="finance-entry-description"><strong>{entryTitle(entry.description)}</strong>
                   {entry.id.startsWith('manual:') && <span className="finance-tag-manual">Pagamento registrado manualmente</span>}
                   {isFuture(entry) && <span className="finance-tag-future">Previsto</span>}
+                  {entry.id.startsWith('fix:') && <button type="button" className="finance-tag-fixed" onClick={onOpenCommitments}
+                    title="Conta fixa ou parcela: gerencie em Contas fixas">Conta fixa</button>}
                   {entry.id.startsWith('out:') || entry.id.startsWith('in:')
                     ? <small className="finance-ref">Registrado por {entry.reference}
                       <button type="button" className="finance-delete" onClick={() => removeOutflow(entry)}><Trash2 size={13} /> Excluir</button></small>
@@ -419,6 +428,8 @@ export function FinancePage({ credentials }: { credentials: string }) {
                 <span className="finance-entry-description"><strong>{entryTitle(entry.description)}</strong>
                   {entry.id.startsWith('manual:') && <span className="finance-tag-manual">Pagamento registrado manualmente</span>}
                   {isFuture(entry) && <span className="finance-tag-future">Previsto</span>}
+                  {entry.id.startsWith('fix:') && <button type="button" className="finance-tag-fixed" onClick={onOpenCommitments}
+                    title="Conta fixa ou parcela: gerencie em Contas fixas">Conta fixa</button>}
                   <small>{dateTime.format(new Date(entry.occurredAt))}</small></span>
                 <b className={entry.kind === 'INFLOW' ? 'finance-positive' : 'finance-negative'}>
                   {entry.kind === 'INFLOW' ? '+' : '−'} {currency(entry.amountCents)}</b>

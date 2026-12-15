@@ -5,6 +5,7 @@ import { CHAIR_PAGE_SIZE } from '../../types'
 import { branchLabel, onlyOfficialBranches, chairName } from '../../utils/branches'
 import { BlockManager } from './BlockManager'
 import './chairs-situation.css'
+import { AllBranchesOption } from '../../components/BranchScopePicker'
 
 const situationButtons: { key: ChairFilter; label: string; count: keyof ChairSituation; tone: string; icon: LucideIcon }[] = [
   { key: 'AVAILABLE', label: 'Disponíveis', count: 'available', tone: 'available', icon: CheckCircle2 },
@@ -112,7 +113,7 @@ export function ChairsPage(props: Props) {
               value={branchId}
               onChange={(event) => onBranchChange(event.target.value)}
             >
-              <option value="ALL">Todas as filiais</option>
+              <AllBranchesOption value="ALL" />
               {onlyOfficialBranches(branches, (branch) => branch.name).map((branch) => (
                 <option key={branch.id} value={branch.id}>
                   {branchLabel(branch.name)}

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { DashboardLayout } from './components/DashboardLayout'
 import { Login } from './components/Login'
 import { BranchModal } from './features/branches/BranchModal'
@@ -16,6 +17,7 @@ import { NewPayments } from './features/finance/NewPayments'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { AiAlertsTab, NotificationsPage } from './features/notifications/NotificationsPage'
 import { FinancePage } from './features/finance/FinancePage'
+import { CommitmentsPage } from './features/finance/CommitmentsPage'
 import { ConversationsPage } from './features/conversations/ConversationsPage'
 import { AttentionPanel } from './features/overview/AttentionPanel'
 import { ProfilePage } from './features/profile/ProfilePage'
@@ -24,6 +26,7 @@ import { useDashboard } from './hooks/useDashboard'
 import { useMenuBadges } from './hooks/useMenuBadges'
 import { useMenuCounts } from './hooks/useMenuCounts'
 import { useMenuSummary } from './hooks/useMenuSummary'
+import { readBranchScope, setBranchScope } from './utils/branchScope'
 import { useManualDraftCount } from './utils/manualDraft'
 
 function App() {
@@ -42,6 +45,12 @@ function App() {
   const menuSummary = useMenuSummary(session.staff ? session.credentials : null)
   const badges = useMenuBadges(menuSummary, session.staff ? session.credentials : null, session.staff?.email ?? '', navigation.page)
   const menuCounts = useMenuCounts(menuSummary)
+  // A filial do painel é só do administrador logado: some para parceiro e ao sair do painel.
+  const signedOut = !session.restoring && (session.credentials === null || !session.staff)
+  const partnerRole = session.staff?.role === 'MEMBER'
+  useEffect(() => {
+    if ((signedOut || partnerRole) && readBranchScope()) setBranchScope(null)
+  }, [signedOut, partnerRole])
   // Bolinha vermelha em "Pedido manual" enquanto houver um cadastro manual em aberto (rascunho não concluído).
   const manualDrafts = useManualDraftCount()
   const counts = manualDrafts ? { ...menuCounts, manualOrder: manualDrafts } : menuCounts
@@ -62,7 +71,7 @@ function App() {
 
   const { page, route, params, navigate } = navigation
   const { pageLoading, pageError, retryPage, notice, dismissNotice, loadedPage } = feedback
-  const selfLoading = ['finance', 'conversations', 'profile', 'orders', 'agenda', 'manualOrder', 'payments'].includes(page)
+  const selfLoading = ['finance', 'commitments', 'conversations', 'profile', 'orders', 'agenda', 'manualOrder', 'payments'].includes(page)
   // loadedPage evita mostrar por um instante os dados antigos ao voltar/avançar pelo navegador.
   const showLoading = !selfLoading && (pageLoading || (loadedPage !== page && !pageError)
     || (page === 'overview' && (!overviewPage.rentals || !overviewPage.revenue) && !pageError))
@@ -110,6 +119,7 @@ function App() {
             rentals={overviewPage.rentals}
             revenue={overviewPage.revenue}
             onRefresh={overviewPage.onRefresh}
+            admin={!partner}
           >
             {/* A lista de avisos saiu da tela; o painel segue escondido só para as notificações do computador. */}
             <div hidden><AttentionPanel credentials={session.credentials} summary={menuSummary}
@@ -118,7 +128,8 @@ function App() {
               onOpenOrder={id => navigate('orders', { id, fromList: true })} />
           </OverviewPage>
         )}
-        {page === 'finance' && <FinancePage credentials={session.credentials} />}
+        {page === 'finance' && <FinancePage credentials={session.credentials} onOpenCommitments={() => navigate('commitments')} />}
+        {page === 'commitments' && <CommitmentsPage credentials={session.credentials} onBack={() => navigate('finance')} />}
         {page === 'chairs' && !showLoading && !pageError && <ChairsPage {...chairsPage} />}
         {page === 'branches' && !showLoading && !pageError && <BranchesPage {...branchesPage} />}
         {page === 'couriers' && !showLoading && !pageError && <CouriersPage {...couriersPage} />}

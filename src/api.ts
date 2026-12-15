@@ -1,3 +1,4 @@
+import { BRANCH_HEADER, branchScopeHeaders } from './utils/branchScope'
 export type ChairStatus = 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
 
 /** Troca de poltrona com outro pedido: a poltrona chairCode está com o pedido de customerName (start a end). */
@@ -246,7 +247,7 @@ export async function uploadOrderContractFile(credentials: string, orderId: stri
   let response: Response
   try {
     response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/orders/${encodeURIComponent(orderId)}/contract-file`, {
-      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}` },
+      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() },
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar à API. Confira sua internet.')
@@ -264,7 +265,7 @@ export async function uploadOrderEvidenceFile(credentials: string, orderId: stri
   let response: Response
   try {
     response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/orders/${encodeURIComponent(orderId)}/evidence/files`, {
-      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}` },
+      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() },
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar à API. Confira sua internet.')
@@ -287,7 +288,7 @@ export async function sendConversationAttachment(credentials: string, id: string
   let response: Response
   try {
     response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/conversations/${encodeURIComponent(id)}/attachments`, {
-      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}` },
+      method: 'POST', body: form, headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() },
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar à API. Confira sua internet.')
@@ -396,6 +397,24 @@ export type FinancialReport = {
   entries: FinancialEntry[]
   /** Nome de quem pagou cada recebimento, pela referência (pedido). */
   payers?: Record<string, string>
+}
+/** Conta fixa (mensal, sem fim definido) ou compra parcelada; cada mês vira uma saída no financeiro. */
+export type FinanceCommitment = {
+  id: string; branchId: string; branchName: string; type: 'RECURRING' | 'INSTALLMENT'; category: string; paymentMethod: string
+  description: string; amountCents: number; totalCents: number | null; installments: number | null; firstDate: string
+  /** Primeiro mês sem a saída (AAAA-MM); null enquanto a conta segue. */
+  endMonth: string | null; createdBy: string; createdAt: string; endedBy: string | null; endedAt: string | null
+}
+export type CommitmentView = {
+  commitment: FinanceCommitment; status: 'ACTIVE' | 'ENDED' | 'FINISHED'
+  /** Meses cujo dia já chegou (já contam no saldo). */
+  postedCount: number; postedCents: number; nextDate: string | null; nextCents: number
+  remainingCents: number | null; lastMonth: string | null
+}
+export type CommitmentsOverview = { items: CommitmentView[]; months: { month: string; totalCents: number }[] }
+export type CommitmentInput = {
+  type: 'RECURRING' | 'INSTALLMENT'; branchId: string; description: string; category: string; paymentMethod: string
+  amountCents?: number; totalCents?: number; installments?: number; firstDate: string
 }
 export type FinanceQuery = { from: string; to: string; branchId: string; page: number; size: number }
 
@@ -510,7 +529,7 @@ export async function serverMessage(response: Response): Promise<string | null> 
 /** PDF da equipe (contrato aceito ou comprovante do banco); null quando o pedido não tem. */
 export async function orderPdf(credentials: string, orderId: string, file: 'contract.pdf' | 'pix/receipt.pdf'): Promise<Blob | null> {
   const response = await fetch(`${baseUrl}/api/admin/${encodeURIComponent(tenantSlug)}/orders/${encodeURIComponent(orderId)}/${file}`, {
-    headers: { Authorization: `Basic ${credentials}` }, cache: 'no-store',
+    headers: { Authorization: `Basic ${credentials}`, ...branchScopeHeaders() }, cache: 'no-store',
   }).catch(() => null)
   return response?.ok ? response.blob() : null
 }
@@ -522,6 +541,7 @@ async function request<T>(credentials: string, path: string, init: RequestInit =
       ...init,
       headers: {
         ...(credentials ? { Authorization: `Basic ${credentials}` } : {}),
+        ...(credentials ? branchScopeHeaders() : {}),
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...init.headers,
       },
@@ -687,6 +707,14 @@ export const api = {
     request<void>(credentials, `/finance/inflows/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteOutflow: (credentials: string, id: string) =>
     request<void>(credentials, `/finance/outflows/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  commitments: (credentials: string) => request<CommitmentsOverview>(credentials, '/finance/commitments'),
+  createCommitment: (credentials: string, data: CommitmentInput) =>
+    request<FinanceCommitment>(credentials, '/finance/commitments', { method: 'POST', body: JSON.stringify(data) }),
+  /** endMonth (AAAA-MM): primeiro mês sem a saída; null retoma a conta. */
+  endCommitment: (credentials: string, id: string, endMonth: string | null) =>
+    request<FinanceCommitment>(credentials, `/finance/commitments/${encodeURIComponent(id)}/end`, { method: 'POST', body: JSON.stringify({ endMonth }) }),
+  deleteCommitment: (credentials: string, id: string) =>
+    request<void>(credentials, `/finance/commitments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   aiKnowledge: (credentials: string) => request<AiKnowledge[]>(credentials, '/ai/knowledge'),
   aiUnanswered: (credentials: string) => request<AiUnansweredQuestion[]>(credentials, '/ai/unanswered'),
   /** Números e datas do menu (contadores e círculos), numa consulta leve só. */
@@ -907,6 +935,8 @@ export const api = {
       body: JSON.stringify(data),
     }),
   branches: (credentials: string) => request<Branch[]>(credentials, '/branches'),
+  /** Todas as filiais, mesmo com uma filial escolhida na Visão geral (para o seletor e a equipe). */
+  allBranches: (credentials: string) => request<Branch[]>(credentials, '/branches', { headers: { [BRANCH_HEADER]: '' } }),
   municipalities: (credentials: string) => request<Municipality[]>(credentials, '/municipalities'),
   blocks: (credentials: string) => request<ManualBlock[]>(credentials, '/blocks'),
   createBlock: (

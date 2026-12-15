@@ -1,0 +1,60 @@
+/* Contas fixas e compras parceladas. */
+.commitments-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.commitments-intro { margin: -6px 0 18px; color: #5d7476; font-size: 14px; max-width: 760px; }
+
+.commitments-months { margin-bottom: 22px; }
+.commitments-months h2, .commitments-group h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 16px; }
+.commitments-months ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.commitments-months li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  height: 130px; padding: 8px 4px 0; text-align: center; }
+.commitments-months .bar { width: 60%; min-height: 3px; margin-bottom: 6px; border-radius: 6px 6px 2px 2px; background: #f3b5ab; }
+.commitments-months li:first-child .bar { background: #b8321f; }
+.commitments-months strong { font-size: 12.5px; white-space: nowrap; }
+.commitments-months small { color: #82989a; text-transform: capitalize; }
+
+.commitments-group { margin-bottom: 22px; }
+.commitments-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.commitments-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: #5d7476; }
+.commitments-closed > summary { cursor: pointer; list-style: none; }
+.commitments-closed > summary h2 { display: inline; color: #5d7476; font-size: 15px; }
+.commitments-closed > summary::before { content: '▸ '; color: #82989a; }
+.commitments-closed[open] > summary::before { content: '▾ '; }
+.commitments-closed .commitments-list { margin-top: 12px; }
+
+.commitment-card { display: flex; flex-direction: column; gap: 10px; }
+.commitment-card.ended, .commitment-card.finished { opacity: .72; }
+.commitment-main { display: flex; justify-content: space-between; gap: 12px; }
+.commitment-main > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.commitment-main small { color: #82989a; font-size: 12.5px; }
+.commitment-title { overflow-wrap: anywhere; }
+.commitment-value { align-items: flex-end; text-align: right; }
+.commitment-value strong { color: #b8321f; font-size: 18px; white-space: nowrap; }
+.commitment-progress { height: 6px; border-radius: 99px; background: #f4f1ea; overflow: hidden; }
+.commitment-progress span { display: block; height: 100%; background: #b8321f; }
+.commitment-facts { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; color: #42585a; font-size: 13px; }
+.commitment-ending { color: #8a5a00; font-weight: 600; }
+.commitment-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.commitment-buttons .button { padding: 6px 12px; font-size: 13px; }
+.commitment-delete { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 10px; border: 0;
+  border-radius: 99px; background: transparent; color: #b8321f; font: inherit; font-size: 13px; cursor: pointer; }
+.commitment-delete:hover { background: #fdecea; }
+
+.commitment-type { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.commitment-type button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px solid #e6e0d3;
+  border-radius: 10px; background: #f4f1ea; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.commitment-type button.selected { border-color: #f3b5ab; background: #fdecea; color: #b8321f; }
+.commitment-row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+.commitment-row:has(> label:only-child) { grid-template-columns: 1fr; }
+
+/* Etiqueta no extrato do Financeiro. */
+.finance-tag-fixed { display: inline-block; width: fit-content; margin: 3px 0 1px; padding: 2px 9px; border: 0; border-radius: 99px;
+  background: #f1e9fb; color: #5b2a91; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .commitments-months ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .commitments-list { grid-template-columns: 1fr; }
+}
+
+.commitments-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 4px 0; border: 0; background: none;
+  color: #127a84; font: inherit; font-weight: 700; cursor: pointer; }
+.finance-commitments-open { border-color: #d9c7ef; color: #5b2a91; }
