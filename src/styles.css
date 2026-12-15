@@ -2366,6 +2366,12 @@ tbody tr:hover {
   margin-top: 22px;
   padding: 24px;
 }
+.block-panel .form-error {
+  margin-top: 12px;
+}
+.block-panel + .hint {
+  margin-bottom: 18px;
+}
 .block-panel h2 {
   font-size: 20px;
   color: var(--ink);
@@ -2377,7 +2383,8 @@ tbody tr:hover {
 }
 .block-form {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1.5fr auto;
+  /* Datas: largura para dd/mm/aaaa inteiro ao lado do ícone do calendário. */
+  grid-template-columns: minmax(0, 1.5fr) 165px 165px minmax(0, 1.5fr) auto;
   align-items: end;
   gap: 10px;
 }

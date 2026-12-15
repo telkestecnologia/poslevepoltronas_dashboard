@@ -156,6 +156,9 @@ export function DashboardLayout({
               {page === 'commitments' ? <>
                 <button type="button" className="breadcrumb-link" onClick={() => navigate('finance')}>Financeiro</button>
                 <ChevronRight size={14} /> <strong>Contas fixas e parcelas</strong>
+              </> : page === 'chairs' ? <>
+                <button type="button" className="breadcrumb-link" onClick={() => navigate('branches')}>Frete e Poltronas</button>
+                <ChevronRight size={14} /> <strong>Poltronas</strong>
               </> : crumb ? <>
                 <button type="button" className="breadcrumb-link" onClick={() => navigate(page)}>{currentPage?.label}</button>
                 <ChevronRight size={14} /> <strong>{crumb}</strong>
