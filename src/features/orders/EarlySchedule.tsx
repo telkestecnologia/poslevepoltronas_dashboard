@@ -123,7 +123,8 @@ export function InlineSchedule({ order, kind, busy, onSave }: {
     {!editing ? <button type="button" className="button secondary od-reschedule-open" disabled={busy}
       onClick={() => { setEditing(true); setDone('') }}><CalendarClock size={16} /> Reagendar</button> : <>
     {!delivery && <p className="field-help od-extend-help">Para <strong>prorrogar</strong>, escolha um dia depois de {shortDay(day)}.
-      A poltrona fica bloqueada nos dias a mais (se estiver livre). O valor não muda sozinho: combine a cobrança com o cliente.</p>}
+      A poltrona fica bloqueada nos dias a mais (se estiver livre). Se antecipar, ela fica livre depois da retirada.
+      O valor não muda sozinho: combine a cobrança com o cliente.</p>}
     <div className="od-inline-fields">
       <RentalDatePicker label={delivery ? 'Novo dia da entrega' : 'Novo dia da retirada'} date={date || day} minDate={min} maxDate={max}
         onChange={value => { setDate(value); setError(''); setDone('') }} />
