@@ -137,6 +137,19 @@ function weekDays(monday: string) {
   return Array.from({ length: 7 }, (_, index) => shiftDay(monday, index))
 }
 
+/** Todos os dias do mês da data. */
+function monthDays(iso: string) {
+  const [year, month] = iso.split('-').map(Number)
+  return Array.from({ length: new Date(Date.UTC(year, month, 0)).getUTCDate() }, (_, index) => shiftDay(`${iso.slice(0, 7)}-01`, index))
+}
+
+type View = 'week' | 'month'
+const VIEW_KEY = 'posleve-ocupacao-visao'
+/** A última visão escolhida neste navegador (semana, se nunca escolheu). */
+function savedView(): View {
+  try { return localStorage.getItem(VIEW_KEY) === 'month' ? 'month' : 'week' } catch { return 'week' }
+}
+
 function shiftDay(iso: string, offset: number) {
   const date = new Date(`${iso}T12:00:00Z`)
   date.setUTCDate(date.getUTCDate() + offset)
@@ -150,19 +163,23 @@ function dayLabel(iso: string) {
 /**
  * Ocupação das poltronas no estilo da agenda do celular: a semana com os dias no topo (hoje num círculo azul), uma linha
  * por poltrona com uma barra colorida para cada aluguel ("3 Juliana - 30 dias - Fortaleza"), bloqueio ou manutenção, e
- * embaixo as entregas (verde) e retiradas (laranja) de cada dia. O espaço vazio na linha é a poltrona livre.
+ * embaixo as entregas (verde) e retiradas (laranja) de cada dia. O espaço vazio na linha é a poltrona livre. Na visão do
+ * mês, as mesmas barras com todos os dias do mês; as entregas e retiradas viram a quantidade, e clicar no dia abre a semana.
  */
 export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, today, onOpenOrder }: Props) {
   // Filial do gráfico: segue o filtro do topo da Agenda até o administrador escolher outra aqui (trocar o do topo volta a
   // seguir). O parceiro só recebe do servidor as filiais dele.
   const [picked, setPicked] = useState<{ from: string; id: string } | null>(null)
   const branchId = admin && picked && picked.from === agendaBranchId ? picked.id : agendaBranchId
-  const [monday, setMonday] = useState(() => mondayOf(today))
+  const [view, setView] = useState<View>(savedView)
+  // Um dia dentro da semana ou do mês na tela.
+  const [anchor, setAnchor] = useState(today)
   const [data, setData] = useState<{ key: string; days: string[]; chairs: Chair[]; orders: Order[]; blocks: ManualBlock[] } | null>(null)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
   const request = useRef(0)
-  const days = useMemo(() => weekDays(monday), [monday])
+  const start = view === 'month' ? `${anchor.slice(0, 7)}-01` : mondayOf(anchor)
+  const days = useMemo(() => view === 'month' ? monthDays(start) : weekDays(start), [view, start])
   const from = days[0]
   const to = days[days.length - 1]
   const key = JSON.stringify({ branchId, from, to })
@@ -178,9 +195,9 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
         if (result.items.length < 100 || chairs.length >= result.total) break
       }
       const [inRange, withClient, blocks] = await Promise.all([
-        // A semana e alguns meses antes (para saber desde quando a poltrona livre está livre).
+        // O período na tela e alguns meses antes (para saber desde quando a poltrona livre está livre).
         fetchAllOrders(credentials, { source: REAL_SOURCES, statuses: HOLDING, branchId: branch, from: shiftDay(from, -LOOKBACK_DAYS), to }),
-        // Pedidos em andamento de qualquer data: retiradas atrasadas e os próximos aluguéis depois da semana.
+        // Pedidos em andamento de qualquer data: retiradas atrasadas e os próximos aluguéis depois do período na tela.
         fetchAllOrders(credentials, { source: REAL_SOURCES, statuses: ACTIVE, branchId: branch }),
         api.blocks(credentials),
       ])
@@ -195,11 +212,13 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
 
   usePolling(load, 30_000)
 
-  // Trocando a semana (ou a filial), a anterior continua na tela, apagada, até a nova chegar: o cartão não muda de
+  // Trocando o período (ou a filial), o anterior continua na tela, apagado, até o novo chegar: o cartão não muda de
   // tamanho e a página não pula para cima.
   const current = data
   const stale = !!data && data.key !== key
   const shownDays = current?.days ?? days
+  // Pelo que está na tela: ao trocar de visão, a antiga fica até os dados da nova chegarem.
+  const monthly = shownDays.length > 7
   const groups = useMemo(() => {
     if (!current) return []
     const busy = busyByChair(current.orders, current.blocks, today)
@@ -216,8 +235,19 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   const freeOn = shownDays.map((_, index) => rows.filter(row => row.segments.some(segment => segment.free
     && segment.from <= index && index < segment.from + segment.length)).length)
   const todayIndex = shownDays.indexOf(today)
+  // Mês no celular: não cabe inteiro, então já abre rolado até hoje (com uns dias antes à vista).
+  const calendar = useRef<HTMLDivElement>(null)
+  const firstShown = shownDays[0]
+  const loaded = rows.length > 0
+  useEffect(() => {
+    const box = calendar.current
+    if (!monthly || !box || todayIndex < 0) return
+    box.scrollLeft = (box.scrollWidth - box.clientWidth) * Math.max(0, todayIndex - 2) / Math.max(1, shownDays.length - 10)
+    // Só ao abrir o mês: a atualização automática não mexe na rolagem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [monthly, firstShown, loaded])
 
-  // Entregas e retiradas de cada dia da semana, pelo horário combinado.
+  // Entregas e retiradas de cada dia, pelo horário combinado.
   const moves = useMemo(() => {
     if (!current) return shownDays.map(() => [])
     const shown = new Set(groups.flatMap(group => group.rows.map(row => row.chair.id)))
@@ -230,11 +260,11 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       ]).sort((a, b) => a.kind.localeCompare(b.kind) || (a.time ?? '99').localeCompare(b.time ?? '99')))
   }, [current, groups, shownDays, today])
 
+  const lastShown = shownDays[shownDays.length - 1]
   const firstMonth = monthOnly.format(new Date(`${shownDays[0]}T12:00:00Z`))
-  const lastMonth = monthOnly.format(new Date(`${shownDays[6]}T12:00:00Z`))
-  const weekTitle = firstMonth === lastMonth ? monthFormatter.format(new Date(`${shownDays[6]}T12:00:00Z`))
-    : `${firstMonth} – ${monthFormatter.format(new Date(`${shownDays[6]}T12:00:00Z`))}`
-  const thisWeek = mondayOf(today)
+  const lastMonth = monthOnly.format(new Date(`${lastShown}T12:00:00Z`))
+  const periodTitle = firstMonth === lastMonth ? monthFormatter.format(new Date(`${lastShown}T12:00:00Z`))
+    : `${firstMonth} – ${monthFormatter.format(new Date(`${lastShown}T12:00:00Z`))}`
 
   // Deslizar para o lado troca de semana: para a esquerda, os próximos dias; para a direita, os anteriores. Funciona
   // com o dedo, arrastando com o mouse e com dois dedos no touchpad. Depois de arrastar, o clique não abre o pedido.
@@ -243,9 +273,16 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
   const wheel = useRef({ sum: 0, at: 0 })
   // Direção da última troca: a semana nova entra deslizando desse lado quando chega.
   const slide = useRef<'next' | 'prev' | null>(null)
-  function goWeek(step: 1 | -1) {
+  function go(step: 1 | -1) {
     slide.current = step > 0 ? 'next' : 'prev'
-    setMonday(value => shiftDay(value, 7 * step))
+    setAnchor(view === 'month' ? (step > 0 ? shiftDay(to, 1) : shiftDay(from, -1)) : shiftDay(from, 7 * step))
+  }
+  /** Troca de visão sem sair do lugar: com hoje na tela, abre onde está hoje; senão, no dia informado ou no começo. */
+  function show(next: View, day = days.includes(today) ? today : view === 'week' ? days[3] : days[0]) {
+    slide.current = null
+    setAnchor(day)
+    setView(next)
+    try { localStorage.setItem(VIEW_KEY, next) } catch { /* sem armazenamento local */ }
   }
   const swipe = {
     onPointerDown: (event: React.PointerEvent) => {
@@ -268,7 +305,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       ;(event.currentTarget as HTMLElement).style.transform = ''
       if (!start) return
       const dx = event.clientX - start.x
-      if (dragged.current && Math.abs(dx) > 60) goWeek(dx < 0 ? 1 : -1)
+      if (dragged.current && Math.abs(dx) > 60) go(dx < 0 ? 1 : -1)
     },
     onPointerCancel: (event: React.PointerEvent) => {
       drag.current = null
@@ -283,7 +320,7 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
       if (now - wheel.current.at < 600) return
       wheel.current.sum += event.deltaX
       if (Math.abs(wheel.current.sum) > 80) {
-        goWeek(wheel.current.sum > 0 ? 1 : -1)
+        go(wheel.current.sum > 0 ? 1 : -1)
         wheel.current = { sum: 0, at: now }
       }
     },
@@ -302,24 +339,34 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
         </select></label>}
       {/* Novo pedido: o mesmo cadastro do Cadastro Manual, numa janela no meio da tela. */}
       <button type="button" className="button primary occupancy-add" onClick={() => setAdding(true)}><ClipboardPlus size={16} /> Novo pedido</button>
-      <div className="occupancy-month" role="group" aria-label="Semana do gráfico">
-        <button type="button" aria-label="Semana anterior" onClick={() => goWeek(-1)}><ChevronLeft size={18} /></button>
-        <strong>{weekTitle}</strong>
-        <button type="button" aria-label="Próxima semana" onClick={() => goWeek(1)}><ChevronRight size={18} /></button>
-        {monday !== thisWeek && <button type="button" className="occupancy-today" onClick={() => setMonday(thisWeek)}>Hoje</button>}
+      <div className="occupancy-view" role="group" aria-label="Visão do gráfico">
+        {(['week', 'month'] as const).map(item => <button type="button" key={item} className={view === item ? 'on' : ''} aria-pressed={view === item}
+          onClick={() => { if (view !== item) show(item) }}>{item === 'week' ? 'Semana' : 'Mês'}</button>)}
+      </div>
+      <div className="occupancy-month" role="group" aria-label={view === 'month' ? 'Mês do gráfico' : 'Semana do gráfico'}>
+        <button type="button" aria-label={view === 'month' ? 'Mês anterior' : 'Semana anterior'} onClick={() => go(-1)}><ChevronLeft size={18} /></button>
+        <strong>{periodTitle}</strong>
+        <button type="button" aria-label={view === 'month' ? 'Próximo mês' : 'Próxima semana'} onClick={() => go(1)}><ChevronRight size={18} /></button>
+        {!days.includes(today) && <button type="button" className="occupancy-today" onClick={() => setAnchor(today)}>Hoje</button>}
       </div>
       </div>
     </div>
     {error && <div className="form-error" role="alert">{error}</div>}
     {!current ? (error ? null : <p className="occupancy-empty">Carregando poltronas...</p>)
       : rows.length === 0 ? <p className="occupancy-empty">Nenhuma poltrona nesta filial.</p>
-      : <div className={`cal${stale ? ' is-stale' : ''}${slide.current ? ` slide-${slide.current}` : ''}`} aria-busy={stale} {...swipe}
-        key={shownDays[0]}>
+      // No mês, arrastar para o lado rola os dias no celular; a troca de mês é pelas setas.
+      : <div ref={calendar} className={`cal${monthly ? ' monthly' : ''}${stale ? ' is-stale' : ''}${slide.current ? ` slide-${slide.current}` : ''}`} aria-busy={stale}
+        {...(monthly ? {} : swipe)} style={{ '--cols': shownDays.length } as React.CSSProperties} key={`${shownDays[0]}-${shownDays.length}`}>
         {/* Dias da semana no topo: letra e número, hoje num círculo azul. */}
         <div className="cal-row cal-days">
           <span className="cal-gutter" />
-          {shownDays.map(day => <span key={day} className={`cal-day${day === today ? ' today' : ''}`}>
-            <small>{weekdayInitials[new Date(`${day}T12:00:00Z`).getUTCDay()]}</small><b>{Number(day.slice(8))}</b></span>)}
+          {shownDays.map(day => {
+            const content = <><small>{weekdayInitials[new Date(`${day}T12:00:00Z`).getUTCDay()]}</small><b>{Number(day.slice(8))}</b></>
+            const className = `cal-day${day === today ? ' today' : ''}`
+            return monthly ? <button type="button" key={day} className={className} title={`Abrir a semana de ${dayLabel(day)}`}
+              aria-label={`Abrir a semana de ${dayLabel(day)}`} onClick={() => show('week', day)}>{content}</button>
+              : <span key={day} className={className}>{content}</span>
+          })}
         </div>
         <div className="cal-body">
           {groups.map(group => <div key={group.branch.id}>
@@ -367,6 +414,14 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
           {moves.map((items, index) => {
             const deliveries = items.filter(item => item.kind === 'delivery').length
             const pickups = items.length - deliveries
+            if (monthly) {
+              // No mês só cabe a quantidade; os nomes aparecem ao passar o mouse, e o clique abre a semana.
+              const names = items.map(item => `${item.kind === 'delivery' ? 'Entrega' : 'Retirada'} ${numberOf(item.order.chairCode)} ${firstName(item.order.customerName)}`)
+              return items.length === 0 ? <span key={shownDays[index]} /> : <button type="button" key={shownDays[index]} className="cal-moves-count"
+                title={`${dayLabel(shownDays[index])}\n${names.join('\n')}`} aria-label={`${dayLabel(shownDays[index])}: ${names.join(', ')}. Abrir a semana`}
+                onClick={() => show('week', shownDays[index])}>
+                {deliveries > 0 && <b className="delivery">{deliveries}</b>}{pickups > 0 && <b className="pickup">{pickups}</b>}</button>
+            }
             return <div key={shownDays[index]} className="cal-moves-day">
               {/* Quantas entregas e retiradas no dia, antes da lista. */}
               {items.length > 0 && <span className="cal-moves-count">
