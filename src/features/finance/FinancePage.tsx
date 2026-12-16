@@ -39,6 +39,12 @@ function monthEndAhead(monthsAhead: number) {
   return new Date(Date.UTC(year, month + monthsAhead, 0)).toISOString().slice(0, 10)
 }
 
+/** Último dia do mês que começa em start (AAAA-MM-01). */
+function monthEnd(start: string) {
+  const [year, month] = start.split('-').map(Number)
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
+}
+
 /** Mesmo dia daqui a um ano: limite dos lançamentos futuros, igual ao backend. */
 function yearAhead() {
   const [year, month, day] = today().split('-')
@@ -88,12 +94,8 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
   const [reloadKey, setReloadKey] = useState(0)
   const [branches, setBranches] = useState<Branch[]>([])
   const [report, setReport] = useState<FinancialReport | null>(null)
-  const [allReport, setAllReport] = useState<FinancialReport | null>(null)
-  // Saldo acumulado: todas as filiais ou uma só, escolhida no próprio saldo (não mexe na filial do card do mês).
-  const [balanceBranchId, setBalanceBranchId] = useState('')
   // Filial escolhida na Visão geral: o "todas" do Financeiro já é só ela.
   const panelScope = useBranchScope()
-  const [branchBalance, setBranchBalance] = useState<{ branchId: string; cents: number } | null>(null)
   // Meses do card (Entradas/Saídas/Resultado): do início do período até 12 meses à frente, para ver os previstos.
   const [cardReport, setCardReport] = useState<FinancialReport | null>(null)
   const [monthIndex, setMonthIndex] = useState<number | null>(null)
@@ -126,24 +128,19 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
       .then(data => { if (active) setReport(data) })
       .catch(error => { if (active) { setReport(null); setError(getMessage(error)) } })
       .finally(() => { if (active) setLoading(false) })
-    // Saldo acumulado e resultado por filial: sempre de todas as filiais, mesmo com uma filial escolhida (igual ao app).
-    void api.finance(credentials, { from, to, branchId: '', page: 0, size: 1 })
-      .then(data => { if (active) setAllReport(data) }).catch(() => {})
     void api.finance(credentials, { from, to: cardEnd(from, to), branchId, page: 0, size: 1 })
       .then(data => { if (active) setCardReport(data) }).catch(() => { if (active) setCardReport(null) })
     return () => { active = false }
   }, [credentials, from, to, branchId, page, reloadKey])
 
-  useEffect(() => { setMonthIndex(null) }, [from, to, branchId])
+  // Trocar a filial mantém o mês mostrado; só um período novo volta para o mês atual.
+  useEffect(() => { setMonthIndex(null) }, [from, to])
 
-  useEffect(() => {
-    if (!balanceBranchId) return
-    let active = true
-    void api.finance(credentials, { from, to, branchId: balanceBranchId, page: 0, size: 1 })
-      .then(data => { if (active) setBranchBalance({ branchId: balanceBranchId, cents: data.balanceCents }) })
-      .catch(() => { if (active) setBranchBalance(null) })
-    return () => { active = false }
-  }, [credentials, from, to, balanceBranchId, reloadKey])
+  /** Uma filial só para a tela toda: saldo, card do mês, recebíveis do cartão e movimentações. */
+  function changeBranch(id: string) {
+    setBranchId(id)
+    setPage(0)
+  }
 
   // Resultado por filial (igual ao app): lançamentos de todas as filiais no mês mostrado nas setas.
   const monthList = cardReport?.monthly ?? report?.monthly ?? []
@@ -159,9 +156,7 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
   useEffect(() => {
     if (!shownMonthStart) return
     let active = true
-    const [year, month] = shownMonthStart.split('-').map(Number)
-    const last = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
-    void loadAllEntries(credentials, { from: shownMonthStart, to: last, branchId: '' })
+    void loadAllEntries(credentials, { from: shownMonthStart, to: monthEnd(shownMonthStart), branchId: '' })
       .then(entries => { if (active) setMonthLoaded({ key: monthKey, entries }) })
       .catch(() => { if (active) setMonthLoaded({ key: monthKey, entries: [] }) })
     return () => { active = false }
@@ -177,10 +172,20 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
   const [statementLoading, setStatementLoading] = useState(false)
 
   // The statement dates follow the period filter until the user narrows them.
-  useEffect(() => {
+  function showWholePeriod() {
     setStatementFrom(from)
     setStatementTo(to)
-  }, [from, to])
+  }
+  useEffect(showWholePeriod, [from, to])
+
+  /** Setas do mês: as movimentações passam a mostrar só o mês escolhido. */
+  function showMonth(index: number) {
+    const start = monthList[index]?.start
+    if (!start) return
+    setMonthIndex(index)
+    setStatementFrom(start)
+    setStatementTo(monthEnd(start))
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300)
@@ -260,11 +265,9 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
   }
 
   const officialBranches = onlyOfficialBranches(branches, branch => branch.name)
-  const balanceCents = balanceBranchId
-    ? branchBalance?.branchId === balanceBranchId ? branchBalance.cents : null
-    : (allReport ?? report)?.balanceCents ?? null
+  const balanceCents = report?.balanceCents ?? null
   const balanceSelect = <label className="finance-month-branch finance-balance-branch"><span className="sr-only">Saldo de qual filial</span>
-    <select value={balanceBranchId} onChange={event => setBalanceBranchId(event.target.value)}>
+    <select value={branchId} onChange={event => changeBranch(event.target.value)}>
       <AllBranchesOption value="" />
       {officialBranches.map(branch => <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
     </select></label>
@@ -317,7 +320,7 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
           <span>Saldo acumulado</span><strong>{balanceText}</strong>
           {balanceSelect}
           {/* Lançamentos de dias futuros (previstos) só entram no saldo quando a data chegar. */}
-          <small>Total {balanceBranchId || panelScope ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
+          <small>Total {branchId || panelScope ? 'da filial' : 'de todas as filiais'} até hoje ({dateLabel(today())}); lançamentos futuros entram na data deles</small>
           {loading && <span className="finance-loading" role="status">Atualizando dados...</span>}
         </div>
       </div>
@@ -334,14 +337,14 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
           </div>
           {!shownMonth ? <div className="finance-branch-empty"><Wallet size={22} /> Sem movimentação no período.</div> : <div className="finance-month">
             <div className="finance-month-nav">
-              <button type="button" aria-label="Mês anterior" disabled={shownIndex <= 0} onClick={() => setMonthIndex(shownIndex - 1)}><ChevronLeft size={20} /></button>
+              <button type="button" aria-label="Mês anterior" disabled={shownIndex <= 0} onClick={() => showMonth(shownIndex - 1)}><ChevronLeft size={20} /></button>
               <div className="finance-month-center"><strong>{monthName.format(new Date(`${shownMonth.start}T12:00:00Z`))}</strong><label className="finance-month-branch"><span className="sr-only">Trocar filial</span>
-                <select value={branchId} onChange={event => { setBranchId(event.target.value); setPage(0) }}>
+                <select value={branchId} onChange={event => changeBranch(event.target.value)}>
                   <AllBranchesOption value="" />
                   {onlyOfficialBranches(branches, branch => branch.name).map(branch =>
                     <option value={branch.id} key={branch.id}>{branchLabel(branch.name)}</option>)}
                 </select></label></div>
-              <button type="button" aria-label="Próximo mês" disabled={shownIndex >= months.length - 1} onClick={() => setMonthIndex(shownIndex + 1)}><ChevronRight size={20} /></button>
+              <button type="button" aria-label="Próximo mês" disabled={shownIndex >= months.length - 1} onClick={() => showMonth(shownIndex + 1)}><ChevronRight size={20} /></button>
             </div>
             {/* Um card só (igual ao app): o mês das setas, com Entradas e Saídas que filtram o extrato e o que sobrou. */}
             <div className="finance-month-figures">
@@ -375,7 +378,7 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
 
       <AnticipationPanel credentials={credentials} branchId={branchId}
         branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
-        onBranchChange={id => { setBranchId(id); setPage(0) }} />
+        onBranchChange={changeBranch} />
 
       <section className="panel finance-statement" aria-labelledby="finance-statement-title">
         <div className="finance-panel-heading"><div><span className="eyebrow">EXTRATO</span>
@@ -395,6 +398,8 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
             label="De" maxDate={statementTo} />
           <RentalDatePicker date={statementTo} onChange={setStatementTo}
             label="Até" minDate={statementFrom} maxDate={yearAhead()} />
+          {(statementFrom !== from || statementTo !== to) && <button type="button" className="button secondary"
+            onClick={showWholePeriod}>Ver todo o período</button>}
         </div>
         {statementLoading && <span className="finance-loading" role="status">Buscando movimentações...</span>}
         {visibleEntries.length === 0
