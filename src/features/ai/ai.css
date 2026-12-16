@@ -113,7 +113,7 @@
   .dashboard-shell .ai-entry .ai-entry-actions { display: none; }
   .ai-answer.with-sample { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr); }
   .ai-answer-side { display: grid; grid-template-rows: auto 1fr; gap: 0; align-self: stretch; }
-  .ai-answer-buttons { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 22px 0; }
+  .ai-answer-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; padding: 22px 0; }
   .ai-answer-buttons .button { min-width: 130px; }
   .ai-answer-sample { padding: 20px 22px; min-height: 100%; }
   .ai-answer-bubble { max-width: 680px; padding: 12px 16px 14px; }

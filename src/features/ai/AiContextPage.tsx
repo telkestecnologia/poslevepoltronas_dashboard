@@ -232,6 +232,7 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
                     catch (cause) { setError(getMessage(cause)); return false }
                     finally { setBusy(false) }
                   }}
+                  onApprove={awaitingApproval(entry) ? () => void approve(entry) : undefined}
                   onRemove={() => void remove(entry)} />
                 <div className="ai-entry-actions">
                   {awaitingApproval(entry) && <button type="button" className="button primary admin-only" disabled={busy} onClick={() => void approve(entry)}>
@@ -326,8 +327,11 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
 }
 
 /** Separa a orientação ("como responder") do exemplo de mensagem ("Modelo/Exemplo de resposta:"). */
-function AnswerView({ answer, busy, onSave, onRemove }: {
-  answer: string; busy: boolean; onSave: (answer: string) => Promise<boolean>; onRemove: () => void
+function AnswerView({ answer, busy, onSave, onApprove, onRemove }: {
+  answer: string; busy: boolean; onSave: (answer: string) => Promise<boolean>
+  /** Só nos aprendidos com a equipe que ainda aguardam aprovação. */
+  onApprove?: () => void
+  onRemove: () => void
 }) {
   const match = /(modelo|exemplo)s? de resposta\s*:?/i.exec(answer)
   // Sem "Modelo de resposta": o texto todo é o que a Isa fala; o post-it só explica.
@@ -356,6 +360,7 @@ function AnswerView({ answer, busy, onSave, onRemove }: {
             <Check size={16} /> {busy ? 'Salvando...' : 'Salvar'}</button>
           <button type="button" className="button secondary" disabled={busy} onClick={() => setEditing(false)}>Cancelar</button>
         </> : <>
+          {onApprove && <button type="button" className="button primary" disabled={busy} onClick={onApprove}><Check size={16} /> Aprovar</button>}
           <button type="button" className="button secondary" disabled={busy} onClick={() => { setSampleDraft(sample); setEditing(true) }}><Pencil size={16} /> Editar</button>
           <button type="button" className="ai-remove" disabled={busy} onClick={onRemove}><Trash2 size={15} /> Remover</button>
         </>}
