@@ -536,7 +536,7 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
             </div>
           </div>
           {stockDiffers && <p className="od-stock-note"><CalendarClock size={15} />
-            Estoque bloqueado de {dateLabel(order.stockStart!)} a {dateLabel(order.stockEnd!)} (entrega antecipada ou retirada posterior).</p>}
+            Estoque bloqueado de {dateLabel(order.stockStart!)} a {dateLabel(order.stockEnd!)} (entrega ou retirada reagendada).</p>}
 
           <div className="od-address">
             <div><small>Local de entrega</small>
