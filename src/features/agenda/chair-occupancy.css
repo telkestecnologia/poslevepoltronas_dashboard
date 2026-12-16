@@ -60,7 +60,7 @@ button.occupancy-segment { cursor: pointer; }
 /* Agenda da semana (estilo da agenda do celular): dias no topo, uma linha por poltrona com barras coloridas. */
 .cal { --gutter: 64px; margin-top: 14px; transition: opacity 0.15s; font-family: 'Roboto', 'Outfit', sans-serif; }
 .cal.is-stale { opacity: 0.45; pointer-events: none; }
-.cal-row { display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr)); column-gap: 4px; align-items: center; }
+.cal-row { display: grid; grid-template-columns: var(--gutter) repeat(var(--cols, 7), minmax(0, 1fr)); column-gap: 4px; align-items: center; }
 .cal-gutter { grid-column: 1; color: #70757a; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-days { position: sticky; top: 0; z-index: 2; padding-bottom: 8px; background: var(--surface, #fff); }
 .cal-day { display: grid; justify-items: center; gap: 2px; color: #3c4043; }
@@ -117,6 +117,25 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
 @keyframes cal-in-prev { from { opacity: 0.2; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cal.slide-next, .cal.slide-prev { animation: none; } }
 
+/* Semana ou mês. */
+.occupancy-view { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #f1f6f5; }
+.occupancy-view button { height: 30px; padding: 0 14px; border: 0; border-radius: 7px; background: none; color: #55696f; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.occupancy-view button.on { background: #fff; color: var(--teal-dark); box-shadow: 0 1px 3px rgb(15 79 87 / 18%); }
+
+/* Mês: todos os dias com as mesmas barras, mais estreitas. Sem largura para todos, rola para o lado com o nome da poltrona fixo. */
+.cal.monthly { overflow-x: auto; touch-action: auto; cursor: default; }
+.cal.monthly .cal-row { column-gap: 2px; min-width: calc(var(--gutter) + var(--cols) * 26px); }
+.cal.monthly .cal-days { position: static; }
+.cal.monthly .cal-gutter { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--surface, #fff); }
+.cal.monthly .cal-branch { position: sticky; left: 0; width: max-content; }
+.cal.monthly .cal-day { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.cal.monthly .cal-day small { font-size: 10px; }
+.cal.monthly .cal-day b { width: 24px; height: 24px; font-size: 13px; font-weight: 500; }
+.cal.monthly .cal-day:hover:not(.today) b { background: #e6f1f0; }
+.cal.monthly .cal-row > .cal-free { height: 26px; border-radius: 5px; background: #f3f8f6; }
+.cal.monthly .cal-bar { height: 26px; padding: 0 5px; font-size: 11.5px; line-height: 26px; }
+.cal.monthly .cal-moves-count { flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+
 /* Celular: a semana cabe na largura (sem rolar para o lado); textos menores e barras mais baixas. */
 @media (max-width: 700px) {
   .cal { --gutter: 44px; }
@@ -133,4 +152,8 @@ button.cal-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
   .cal-move { padding: 4px 3px; font-size: 9px; }
   .cal-move small { font-size: 8px; }
   .cal-moves .cal-gutter { font-size: 9px; }
+  .occupancy-view { flex: 1 1 auto; }
+  .occupancy-view button { flex: 1; }
+  .cal.monthly { --gutter: 54px; }
+  .cal.monthly .cal-bar { display: block; min-height: 26px; padding: 0 4px; line-height: 26px; white-space: nowrap; }
 }
