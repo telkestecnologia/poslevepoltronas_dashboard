@@ -76,10 +76,13 @@ export function BranchAsaasCard({ credentials, branchId, branchName }: { credent
   }
 
   const sandbox = view?.environment === 'sandbox'
+  // Servidor de homologação que também aceita chave real: deixa claro qual das duas está ligada.
+  const mixed = (view?.acceptedEnvironments?.length ?? 0) > 1
+  const realOnTestServer = mixed && view?.connected && view.environment === 'production'
   return <section className="panel branch-section branch-asaas" aria-labelledby="branch-asaas-title">
     <div className="branch-asaas-head">
       <h2 id="branch-asaas-title">Recebimentos (Asaas)</h2>
-      {view?.connected && <span className="branch-asaas-tag ok"><CheckCircle2 size={14} /> Conectada{sandbox ? ' (TESTE)' : ''}</span>}
+      {view?.connected && <span className="branch-asaas-tag ok"><CheckCircle2 size={14} /> Conectada{sandbox ? ' (TESTE)' : realOnTestServer ? ' (REAL)' : ''}</span>}
     </div>
     {loadError && <div className="form-error" role="alert">{loadError}</div>}
     {!view && !loadError && <p className="branch-muted" role="status">Consultando a conta...</p>}
@@ -95,6 +98,7 @@ export function BranchAsaasCard({ credentials, branchId, branchName }: { credent
             Conecte a conta Asaas da filial para receber online.</p></div>
       </div>}
       {view.connected && view.shared && <p className="branch-asaas-note">Esta conta Asaas também recebe por outra filial.</p>}
+      {realOnTestServer && <p className="branch-asaas-note">Chave real neste ambiente de testes: as cobranças desta filial são de verdade.</p>}
       {!view.available ? <p className="branch-asaas-note">Este servidor ainda não está preparado para guardar chaves do Asaas.</p>
         : view.connected && !editing ? <div className="branch-asaas-actions">
           <button type="button" className="button secondary" disabled={saving} onClick={() => { setEditing(true); setError('') }}>
@@ -106,7 +110,8 @@ export function BranchAsaasCard({ credentials, branchId, branchName }: { credent
           <label htmlFor="branch-asaas-key">Chave de API do Asaas {view.connected ? '(nova)' : 'da filial'}</label>
           <PasswordInput id="branch-asaas-key" value={apiKey} onChange={event => setApiKey(event.target.value)} autoComplete="off"
             spellCheck={false} placeholder="$aact_..." disabled={saving} maxLength={600} />
-          <small className="branch-muted">No Asaas da filial: Integrações → Chaves de API. A chave fica guardada cifrada e não aparece de novo aqui.</small>
+          <small className="branch-muted">No Asaas da filial: Integrações → Chaves de API. A chave fica guardada cifrada e não aparece de novo aqui.
+            {mixed && ' Este ambiente de testes aceita chave de sandbox ($aact_hmlg_...) ou chave real; com a real, a cobrança é de verdade.'}</small>
           <div className="branch-asaas-actions">
             {view.connected && <button type="button" className="button secondary" disabled={saving}
               onClick={() => { setEditing(false); setApiKey(''); setError('') }}>Cancelar</button>}

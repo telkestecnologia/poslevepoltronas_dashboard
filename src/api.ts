@@ -442,10 +442,12 @@ export type Anticipation = {
 /**
  * Conta Asaas da filial no painel: a chave nunca volta, só a situação. available: o servidor pode guardar chaves.
  * environment: sandbox ou production. documentEnding: últimos 4 dígitos do CPF/CNPJ. shared: outra filial usa a mesma conta.
+ * acceptedEnvironments: ambientes de chave que o servidor aceita (a homologação aceita sandbox e produção).
  */
 export type AsaasAccountView = {
   available: boolean; connected: boolean; environment: string | null; accountName: string | null
   documentEnding: string | null; connectedAt: string | null; connectedByName: string | null; shared: boolean
+  acceptedEnvironments?: string[]
 }
 /**
  * WhatsApp conectado pelo painel (Cadastro Incorporado da Meta). Nenhum token volta: só a situação.
