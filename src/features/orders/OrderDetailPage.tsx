@@ -34,6 +34,7 @@ import { OrderAnticipationCard } from '../finance/Anticipation'
 import { customerRows, OrderFichaEditor, saleRows, useFicha } from './CustomerDetails'
 import { canReschedule, RescheduleCard } from './RescheduleCard'
 import { go } from '../../router'
+import { OrderWhatsAppLink, useCustomerConversationId } from './OrderWhatsAppLink'
 
 /** 60150000 → 60150-000 */
 const cepLabel = (value: string) => value.replace(/\D/g, '').replace(/^(\d{5})(\d{3})$/, '$1-$2')
@@ -72,6 +73,7 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
   // Editar a ficha dentro da própria janela: nome, WhatsApp, endereço, CPF, e-mail, quem recebe, local e venda.
   const [fichaEditing, setFichaEditing] = useState(false)
   const fichaData = useFicha(credentials, id, fichaOpen)
+  const conversationId = useCustomerConversationId(credentials, order?.customerPhone)
   const fichaRows = fichaData ? [...customerRows(fichaData.customer), ...saleRows(fichaData.sale)] : []
   const [openPhase, setOpenPhase] = useState<'DEPARTURE' | 'DELIVERY' | 'PICKUP' | null>(null)
   const [error, setError] = useState('')
@@ -385,7 +387,7 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
         <div className="od-ficha-fields">
           <p><b>Nome:</b><span>{order.customerName}</span></p>
           <p><b>Telefone:</b><span><a href={`tel:${phoneDigits}`}>{displayPhone(order.customerPhone)}</a>
-            <a className="od-ficha-wa" href={`https://wa.me/55${phoneDigits}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a></span></p>
+            <OrderWhatsAppLink className="od-ficha-wa" phone={order.customerPhone} conversationId={conversationId}><MessageCircle size={14} /> WhatsApp</OrderWhatsAppLink></span></p>
           <p><b>Endereço:</b><span>{order.address} • {order.municipalityName}/{order.municipalityUf}{order.postalCode ? ` • CEP ${cepLabel(order.postalCode)}` : ''}
             <a className="od-ficha-map" target="_blank" rel="noopener noreferrer" href={mapUrl}><MapPin size={14} /> mapa</a></span></p>
           {fichaRows.map(([label, value]) => <p key={label}><b>{label}:</b><span>{value}</span></p>)}
@@ -572,8 +574,8 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
           <strong className="od-customer-name">{order.customerName}</strong>
           <div className="od-contact">
             <a className="od-contact-link" href={`tel:${phoneDigits}`}><Phone size={15} /> {displayPhone(order.customerPhone)}</a>
-            <a className="od-contact-link whatsapp" href={`https://wa.me/55${phoneDigits}`} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={15} /> WhatsApp</a>
+            <OrderWhatsAppLink className="od-contact-link whatsapp" phone={order.customerPhone} conversationId={conversationId}>
+              <MessageCircle size={15} /> WhatsApp</OrderWhatsAppLink>
           </div>
           <LeadOriginChip credentials={credentials} phone={order.customerPhone} />
         </section>

@@ -787,6 +787,8 @@ export const api = {
     request<Account>(credentials, '/account/email', { method: 'PUT', body: JSON.stringify({ currentPassword, newEmail }) }),
   conversations: (credentials: string) => request<ConversationPage>(credentials, '/conversations?page=0&size=50'),
   conversation: (credentials: string, id: string) => request<Conversation>(credentials, `/conversations/${encodeURIComponent(id)}`),
+  conversationByPhone: (credentials: string, phone: string) =>
+    request<Conversation>(credentials, `/conversations/by-phone?phone=${encodeURIComponent(phone)}`),
   conversationMessages: (credentials: string, id: string) =>
     request<ConversationMessage[]>(credentials, `/conversations/${encodeURIComponent(id)}/messages`),
   conversationReportQuota: (credentials: string) => request<ReportQuota>(credentials, '/conversations/report/quota'),
