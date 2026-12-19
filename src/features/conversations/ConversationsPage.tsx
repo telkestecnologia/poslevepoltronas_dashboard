@@ -43,6 +43,11 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
   const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState<ConversationMessage | null>(null)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  // "Apagar conversa" só aparece no dev e para o administrador (o backend diz se está ligado).
+  const [canReset, setCanReset] = useState(false)
+  useEffect(() => {
+    api.conversationResetAvailable(credentials).then(data => setCanReset(data.enabled), () => setCanReset(false))
+  }, [credentials])
   const [analysis, setAnalysis] = useState<{ data?: ConversationAnalysis; error?: string; loading: boolean }>({ loading: false })
   // Abrir o resumo pede a análise da IA (o backend guarda a última até chegar mensagem nova).
   function openSummary() {
@@ -117,6 +122,23 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     setBusy(true)
     try {
       setSelected(await api.setConversationState(credentials, item.id, takingOver ? 'HUMAN' : 'AI'))
+      void loadList()
+    } catch (failure) {
+      setChatError(getMessage(failure))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resetConversation(item: Conversation) {
+    const who = customerNumber(item) || customerLabel(item)
+    if (!window.confirm(`Apagar a conversa de ${who}?\n\nSó no ambiente de testes: apaga as mensagens, o rascunho de locação e as anotações deste número. A próxima mensagem começa uma conversa nova com a Isa. Não dá para desfazer.`)) return
+    setBusy(true)
+    try {
+      await api.resetConversation(credentials, item.id)
+      onSelect(null)
+      setSelected(null)
+      setMessages([])
       void loadList()
     } catch (failure) {
       setChatError(getMessage(failure))
@@ -241,6 +263,8 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
               onClick={() => go(`/pedido-manual?conversa=${encodeURIComponent(selected.id)}`)}>Cadastro Manual</button>
             <button type="button" className={`wa-assign${selected.state === 'HUMAN' ? ' outline' : ''}`} disabled={busy} onClick={() => void toggleAssignment(selected)}>
               {selected.state === 'HUMAN' ? 'Devolver para a Isa' : 'Assumir conversa'}</button>
+            {canReset && <button type="button" className="wa-assign outline danger" disabled={busy} title="Só no ambiente de testes"
+              onClick={() => void resetConversation(selected)}>Apagar conversa</button>}
           </header>
           {summaryOpen && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSummaryOpen(false) }}>
             <section className="modal wa-summary" role="dialog" aria-modal="true" aria-label="Resumo do atendimento">
