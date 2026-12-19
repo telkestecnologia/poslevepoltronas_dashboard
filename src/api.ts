@@ -800,6 +800,12 @@ export const api = {
     request<ConversationMessage>(credentials, `/conversations/${encodeURIComponent(id)}/messages`, {
       method: 'POST', body: JSON.stringify({ content }),
     }),
+  /** Botão "Apagar conversa": só existe no ambiente de testes (dev) e só para o administrador. */
+  conversationResetAvailable: (credentials: string) =>
+    request<{ enabled: boolean }>(credentials, '/conversations/reset-available'),
+  resetConversation: (credentials: string, id: string) =>
+    request<{ conversations: number; messages: number; drafts: number; notes: number }>(credentials,
+      `/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   setConversationState: (credentials: string, id: string, state: ConversationState) =>
     request<Conversation>(credentials, `/conversations/${encodeURIComponent(id)}/state`, {
       method: 'POST', body: JSON.stringify({ state }),
