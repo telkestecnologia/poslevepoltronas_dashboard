@@ -326,7 +326,8 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
     try {
       await api.simulateOrderPix(credentials, order.id)
       await load()
-      setPixNote('Pagamento enviado. O pedido muda de status assim que o Asaas avisar o recebimento.')
+      setPixNote(order.paymentMock ? 'Pix fictício marcado como pago. A cliente recebe a confirmação no WhatsApp.'
+        : 'Pagamento enviado. O pedido muda de status assim que o Asaas avisar o recebimento.')
     } catch (cause) {
       setError(getMessage(cause))
     } finally {
@@ -584,15 +585,21 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
         {(() => {
           const canSwap = isRealOrder(order) && !contractOnly
             && ['PENDING_CONTRACT', 'PENDING_PAYMENT', 'PAYMENT_CONFIRMED', 'DELIVERY_PENDING', 'IN_USE', 'PICKUP_PENDING'].includes(order.status)
+          // Pix fictício do dev (filial sem conta Asaas): a Aline marca como pago aqui para seguir o teste (19/12/2026).
+          const fakePix = order.status === 'PENDING_PAYMENT' && !!order.paymentMock
           const sandbox = order.status === 'PENDING_PAYMENT' && order.paymentSandbox && !order.paymentMock
           const cancel = order.source === 'MANUAL' && !['CANCELLED', 'COMPLETED'].includes(order.status)
-          if (!canSwap && !sandbox && !cancel) return null
+          if (!canSwap && !sandbox && !fakePix && !cancel) return null
           return <section className="panel od-card od-actions-card" aria-label="Ações do pedido">
             {canSwap && <div className="od-chair-swap-row"><p className="od-actions-chair">{chairName(order.chairCode, order.branchName)}</p>
               <ChairSwap key={order.chairId} credentials={credentials} order={order} busy={busy} perform={perform} /></div>}
             {sandbox && <div className="od-sandbox admin-only">
               <button className="button primary" disabled={busy} onClick={() => void payTestPix()}>Pagar no Asaas</button>
               <button className="button secondary" disabled={busy} onClick={() => void checkPix()}>Consultar recebimento no Asaas</button>
+              {pixNote && <p className="order-muted" role="status">{pixNote}</p>}
+            </div>}
+            {fakePix && <div className="od-sandbox admin-only">
+              <button className="button primary" disabled={busy} onClick={() => void payTestPix()}>Marcar Pix fictício como pago</button>
               {pixNote && <p className="order-muted" role="status">{pixNote}</p>}
             </div>}
             {cancel && <button type="button" className="button secondary od-cancel-manual admin-only" disabled={busy} onClick={cancelManual}>
