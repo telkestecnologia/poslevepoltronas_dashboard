@@ -199,7 +199,7 @@ export type Account = {
 export type ConversationState = 'AI' | 'HUMAN' | 'PAUSED' | 'CLOSED'
 export type ConversationRole = 'CUSTOMER' | 'AI' | 'STAFF'
 export type Conversation = {
-  id: string; channel: 'SITE' | 'WHATSAPP'; state: ConversationState; startedAt: string; lastMessageAt: string
+  id: string; channel: 'SITE' | 'WHATSAPP' | 'GESTAO'; state: ConversationState; startedAt: string; lastMessageAt: string
   lastMessagePreview: string; lastMessageRole: ConversationRole; messageCount: number
   needsAttention: boolean; staffName: string | null; lastCustomerMessage?: string | null
   customerPhone?: string | null; windowOpen?: boolean | null
@@ -324,7 +324,8 @@ export type AiKnowledge = {
   answer: string
   status: 'PENDING' | 'PROCESSING' | 'INDEXED' | 'FAILED'
   /** STAFF_LEARNING: a Isa aprendeu sozinha com a resposta da equipe no WhatsApp. */
-  origin?: 'MANUAL' | 'UNANSWERED_QUESTION' | 'STAFF_LEARNING' | string
+  /** OWNER: ensinado pela Gestão Pós Leve (proprietárias) no WhatsApp com a Isa. */
+  origin?: 'MANUAL' | 'UNANSWERED_QUESTION' | 'STAFF_LEARNING' | 'OWNER' | string
   /** false: fora das respostas da Isa. Aprendido com a equipe chega assim e só vale depois de aprovado. */
   active: boolean
   createdAt: string
