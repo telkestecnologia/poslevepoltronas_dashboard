@@ -218,6 +218,8 @@ export function AiContextPage({ knowledge, unanswered, onCreateKnowledge, onUpda
                   <span>PERGUNTA</span>
                   {entry.origin === 'STAFF_LEARNING' && <span className="ai-learned" title="A Isa aprendeu com a resposta da equipe no WhatsApp. Confira e edite ou remova se não estiver certo.">
                     <Sparkles size={12} /> Aprendido com a equipe</span>}
+                  {entry.origin === 'OWNER' && <span className="ai-learned" title="Ensinado pela Gestão Pós Leve no WhatsApp com a Isa. Confira e edite ou remova se não estiver certo.">
+                    <Sparkles size={12} /> Ensinado pela gestão</span>}
                   {awaitingApproval(entry) && <span className="ai-awaiting-badge">Aguardando aprovação</span>}
                   <small>Atualizada em {dateLabel(entry.updatedAt)} · {!entry.active ? 'Fora das respostas da Isa' : entry.status === 'INDEXED' ? 'Disponível para a IA' : entry.status === 'FAILED' ? 'Falha na indexação' : 'Indexando'}</small>
                 </div>

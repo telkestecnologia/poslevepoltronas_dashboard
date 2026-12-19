@@ -11,7 +11,7 @@ import './conversations.css'
 import { LeadOriginChip } from '../leads/LeadOriginChip'
 import { go } from '../../router'
 
-type Filter = 'ALL' | 'HELP' | 'WHATSAPP' | 'SITE'
+type Filter = 'ALL' | 'HELP' | 'WHATSAPP' | 'SITE' | 'GESTAO'
 
 function hour(iso: string) {
   return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
@@ -108,7 +108,8 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
   const visible = conversations.filter(item => filter === 'ALL'
     || (filter === 'HELP' && item.needsAttention)
     || (filter === 'WHATSAPP' && item.channel === 'WHATSAPP')
-    || (filter === 'SITE' && item.channel === 'SITE'))
+    || (filter === 'SITE' && item.channel === 'SITE')
+    || (filter === 'GESTAO' && item.channel === 'GESTAO'))
 
   function open(id: string) {
     if (id !== selectedId) onSelect(id)
@@ -217,14 +218,16 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
         <div className="wa-filters" role="tablist" aria-label="Filtrar conversas">
           {([['HELP', `Pediu ajuda${helpCount ? ` ${helpCount}` : ''}`],
             ['WHATSAPP', `WhatsApp ${conversations.filter(item => item.channel === 'WHATSAPP').length}`],
-            ['SITE', `Site ${conversations.filter(item => item.channel === 'SITE').length}`]] as const)
+            ['SITE', `Site ${conversations.filter(item => item.channel === 'SITE').length}`],
+            // Conversas particulares das proprietárias com a Isa pelo WhatsApp (Gestão Pós Leve).
+            ['GESTAO', `Gestão ${conversations.filter(item => item.channel === 'GESTAO').length}`]] as const)
             .map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={filter === value}
               className={`${filter === value ? 'selected' : ''}${value === 'HELP' ? ' wa-filter-help' : ''}`} onClick={() => setFilter(value)}>{label}</button>)}
         </div>
         {visible.length === 0 && <p className="wa-empty">{loaded ? (filter === 'HELP' ? 'Ninguém pediu ajuda agora. 🎉' : 'Nenhuma conversa neste filtro.') : 'Carregando conversas…'}</p>}
         {visible.map(item => {
           const rowState = conversationState(item)
-          const whatsAppRow = item.channel === 'WHATSAPP'
+          const whatsAppRow = item.channel === 'WHATSAPP' || item.channel === 'GESTAO'
           return <button key={item.id} type="button" className={`wa-row${item.id === selectedId ? ' active' : ''}`} onClick={() => open(item.id)}>
             <span className="wa-avatar" style={{ background: whatsAppRow ? '#25d366' : '#127a84' }}>
               {whatsAppRow ? <WhatsAppLogo /> : <MessagesSquare size={21} color="#fff" />}</span>
@@ -259,10 +262,11 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                 <span className={`wa-stage ${stageTone(selected.stage ?? 'Primeiro contato').tone}`}>{stageTone(selected.stage ?? 'Primeiro contato').icon} {selected.stage ?? 'Primeiro contato'}</span>
               <LeadOriginChip credentials={credentials} conversationId={selected.id} phone={selected.customerPhone} /></small></div>
             {/* Venda fechada pela equipe (desconto, sinal, maquininha): pedido manual com o que a cliente já passou para a Isa. */}
+            {selected.channel !== 'GESTAO' && <>
             <button type="button" className="wa-assign outline" title="Cadastro Manual com os dados desta conversa"
               onClick={() => go(`/pedido-manual?conversa=${encodeURIComponent(selected.id)}`)}>Cadastro Manual</button>
             <button type="button" className={`wa-assign${selected.state === 'HUMAN' ? ' outline' : ''}`} disabled={busy} onClick={() => void toggleAssignment(selected)}>
-              {selected.state === 'HUMAN' ? 'Devolver para a Isa' : 'Assumir conversa'}</button>
+              {selected.state === 'HUMAN' ? 'Devolver para a Isa' : 'Assumir conversa'}</button></>}
             {canReset && <button type="button" className="wa-assign outline danger" disabled={busy} title="Só no ambiente de testes"
               onClick={() => void resetConversation(selected)}>Apagar conversa</button>}
           </header>
@@ -321,7 +325,9 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
               </div>
             })}
           </div>
-          <footer className="wa-composer">
+          {selected.channel === 'GESTAO'
+            ? <footer className="wa-composer"><p className="wa-note">Conversa particular da Gestão Pós Leve com a Isa pelo WhatsApp. Nada daqui vai para as clientes; só o que for salvo em “O que a Isa sabe”.</p></footer>
+            : <footer className="wa-composer">
             {selected.channel === 'WHATSAPP' && selected.customerPhone && <CustomerLinksCards key={selected.id} credentials={credentials}
               phone={selected.customerPhone} canSend={selected.state === 'HUMAN' && !windowClosed} windowClosed={windowClosed}
               wasSent={url => messages.some(item => item.role !== 'CUSTOMER' && item.content?.includes(url))}
@@ -349,7 +355,7 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                 : <VoiceRecorder disabled={selected.state !== 'HUMAN' || busy || windowClosed} onRecordingChange={setVoiceRecording}
                   onRecorded={file => void sendFile(file)} onError={setChatError} />}
             </form>
-          </footer>
+          </footer>}
         </>}
       </section>
     </div>
