@@ -52,7 +52,7 @@ export function BranchesPage({ branches, activeCounts, onNewBranch, onOpenChairs
                 const next = !entered.active
                 if (!next && !window.confirm(`Pausar ${branchLabel(entered.name)}?\n\nO site e a Isa deixam de oferecer aluguel nesta filial até ela ser ligada de novo.`)) return
                 void onUpdateBranch(entered, { name: entered.name, active: next,
-                  municipalities: entered.municipalities.map(city => ({ code: city.code, freightCents: city.freightCents, districts: city.districts ?? [] })) })
+                  municipalities: entered.municipalities.map(city => ({ code: city.code, freightCents: city.freightCents, districts: city.districts ?? [], generalCep: city.generalCep ?? null })) })
               }}>
               <span className="branch-switch-track"><span className="branch-switch-thumb" /></span>
               <span>{entered.active ? 'Atendendo' : 'Pausada'}</span>
@@ -174,7 +174,7 @@ export function BranchCities({ branch }: { branch: Branch }) {
       const districts = city.districts ?? []
       return <li key={city.code}>
         <MapPin size={15} aria-hidden="true" />
-        <span>{city.name} <small>– {city.uf}</small></span>
+        <span>{city.name} <small>– {city.uf}{city.generalCep ? ` · CEP ${city.generalCep.slice(0, 5)}-${city.generalCep.slice(5)}` : ''}</small></span>
         <strong className={free ? 'free' : ''}>{free ? 'Grátis' : freightLabel(city.freightCents)}</strong>
         {/* Bairros com frete próprio: os demais bairros pagam o valor da cidade. */}
         {districts.length > 0 && !branch.freeShipping && <details className="branch-districts">
