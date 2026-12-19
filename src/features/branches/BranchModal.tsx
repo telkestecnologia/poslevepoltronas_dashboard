@@ -4,7 +4,7 @@ import { FormIntro } from '../../components/FormIntro'
 import type { Branch, BranchInput, Municipality } from '../../api'
 import { FORTALEZA_DISTRICTS } from './fortalezaDistricts'
 
-type Area = { code: string; freight: string; free: boolean; districts: { name: string; freight: string; free?: boolean }[] }
+type Area = { code: string; freight: string; free: boolean; cep: string; districts: { name: string; freight: string; free?: boolean }[] }
 const reaisText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
 const plain = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim()
 /** "120" ou "120,50" em centavos; null se não for um valor válido. */
@@ -48,6 +48,7 @@ export function BranchModal({
       code: city.code,
       freight: reaisText(city.freightCents),
       free: branch.freeShipping || city.freightCents === 0,
+      cep: city.generalCep ? `${city.generalCep.slice(0, 5)}-${city.generalCep.slice(5)}` : '',
       // Bairro com frete R$ 0,00 = frete grátis naquele bairro.
       districts: (city.districts ?? []).map(item => ({ name: item.name, freight: item.freightCents === 0 ? '' : reaisText(item.freightCents), free: item.freightCents === 0 })),
     })) ?? [],
@@ -75,7 +76,7 @@ export function BranchModal({
     setAreas(current => current.map(item => item.code === code ? change(item) : item))
 
   function addMunicipality(code: string) {
-    setAreas(current => current.some(area => area.code === code) ? current : [...current, { code, freight: '', free: false, districts: [] }])
+    setAreas(current => current.some(area => area.code === code) ? current : [...current, { code, freight: '', free: false, cep: '', districts: [] }])
     setSearch('')
     setLocalError('')
     searchRef.current?.focus()
@@ -115,17 +116,25 @@ export function BranchModal({
         if (cents === null) { setLocalError(`Informe o frete do bairro ${item.name} (ex.: 60,00).`); return }
         districts.push({ name: item.name, freightCents: cents })
       }
-      if (area.free) { priced.push({ code: area.code, freightCents: 0, districts }); continue }
+      // CEP geral: só nas cidades com um CEP para a cidade toda (Filial 2); vazio quando muda por rua.
+      const cepDigits = area.cep.replace(/\D/g, '')
+      if (cepDigits && cepDigits.length !== 8) { setLocalError(`O CEP de ${cityName(area.code)} precisa ter 8 números (ex.: 62170-000).`); return }
+      const generalCep = cepDigits || null
+      if (area.free) { priced.push({ code: area.code, freightCents: 0, districts, generalCep }); continue }
       const freightCents = toCents(area.freight)
       if (freightCents === null) { setLocalError(`Informe o frete de ${cityName(area.code)} (ex.: 120,00).`); return }
-      priced.push({ code: area.code, freightCents, districts })
+      priced.push({ code: area.code, freightCents, districts, generalCep })
     }
     setLocalError('')
     void onSave({ name: name.trim(), municipalities: priced, active })
   }
 
-  const cityRow = (area: Area) => <div className="bm-row" key={area.code}>
+  const cityRow = (area: Area) => <div className="bm-row bm-city" key={area.code}>
     <span className="bm-name">{cityName(area.code)}</span>
+    <label className="bm-price" title="Só nas cidades com um CEP para a cidade toda. Deixe vazio se o CEP muda por rua.">CEP
+      <input inputMode="numeric" value={area.cep} maxLength={9} placeholder="geral" aria-label={`CEP geral de ${cityName(area.code)}`}
+        onChange={event => update(area.code, item => ({ ...item, cep: event.target.value }))} />
+    </label>
     <label className="bm-price">R$
       <input inputMode="decimal" value={area.free ? '0,00' : area.freight} disabled={area.free} placeholder="0,00" required={!area.free}
         aria-label={`Frete para ${cityName(area.code)}`} onChange={event => update(area.code, item => ({ ...item, freight: event.target.value }))} />

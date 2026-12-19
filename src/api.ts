@@ -46,7 +46,8 @@ export type CourierInput = {
 export type Municipality = { code: string; name: string; uf: string }
 /** Bairro com frete próprio (ex.: em Fortaleza cada bairro tem um valor); os demais usam o frete da cidade. */
 export type DistrictFreight = { name: string; freightCents: number }
-export type BranchMunicipality = Municipality & { freightCents: number; districts?: DistrictFreight[] }
+/** generalCep: CEP da cidade toda (Filial 2), 8 dígitos; vazio quando o CEP muda por rua. */
+export type BranchMunicipality = Municipality & { freightCents: number; districts?: DistrictFreight[]; generalCep?: string | null }
 export type Branch = {
   id: string
   name: string
@@ -56,7 +57,7 @@ export type Branch = {
 }
 export type BranchInput = {
   name: string
-  municipalities: { code: string; freightCents: number; districts?: DistrictFreight[] }[]
+  municipalities: { code: string; freightCents: number; districts?: DistrictFreight[]; generalCep?: string | null }[]
   active: boolean
 }
 export type ManualBlock = {
