@@ -22,7 +22,7 @@ export function customerNumber(item: Conversation) {
 
 export function conversationState(item: Conversation): { label: string; tone: 'ai' | 'help' | 'human' | 'closed' } {
   if (item.needsAttention && item.channel === 'WHATSAPP') {
-    return { label: item.state === 'HUMAN' ? 'Pediu atendimento humano' : 'Isa não soube responder', tone: 'help' }
+    return { label: item.state !== 'AI' ? 'Aguardando a equipe' : 'Isa não soube responder', tone: 'help' }
   }
   if (item.state === 'HUMAN') return { label: `${item.staffName ?? 'Equipe'} atendendo`, tone: 'human' }
   if (item.state === 'CLOSED') return { label: 'Conversa encerrada', tone: 'closed' }
