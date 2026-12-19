@@ -242,7 +242,7 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                 const stage = item.stage ?? 'Primeiro contato'
                 return stage && <span className={`wa-stage ${stageTone(stage).tone}`}>{stageTone(stage).icon} {stage}</span>
               })()}
-              {item.needsAttention && <span className="wa-problem"><strong>⚠️ {item.state === 'HUMAN' ? 'Pediu atendimento humano' : 'A Isa não soube responder'}</strong>
+              {item.needsAttention && <span className="wa-problem"><strong>⚠️ {item.state !== 'AI' ? 'Aguardando a equipe' : 'A Isa não soube responder'}</strong>
                 {item.lastCustomerMessage && <span>“{item.lastCustomerMessage}”</span>}</span>}
             </span>
           </button>
@@ -293,7 +293,7 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                   </div>
                   <div className="wa-recap-box"><h3>Até agora</h3><ul>{recap.facts.map(fact => <li key={fact}>{fact}</li>)}</ul></div>
                   {recap.lastQuestion && <div className={selected.needsAttention ? 'wa-summary-alert' : 'wa-recap-box'}>
-                    <h3>{selected.needsAttention ? (selected.state === 'HUMAN' ? '⚠️ Isa chamou a equipe' : '⚠️ A Isa não soube responder') : 'Última mensagem do cliente'}</h3><p>“{recap.lastQuestion}”</p></div>}
+                    <h3>{selected.needsAttention ? (selected.state !== 'AI' ? '⚠️ Aguardando a equipe' : '⚠️ A Isa não soube responder') : 'Última mensagem do cliente'}</h3><p>“{recap.lastQuestion}”</p></div>}
                   {recap.lastAnswer && <div className="wa-recap-box"><h3>Última resposta ({recap.lastAnswer.who})</h3><p>“{recap.lastAnswer.text}”</p></div>}
                   <div className="wa-recap-next"><h3>Próximo passo</h3><p>{recap.next}</p></div>
                 </div>
@@ -307,16 +307,16 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
               const first = !previous || previous.role !== message.role || previous.staffName !== message.staffName
               const unanswered = customer && isUnanswered(messages[index + 1])
               // Conversa passada para a equipe (ex.: pagamento combinado, entrega urgente) não é dúvida sem resposta.
-              const handedOff = customer && !unanswered && selected.state === 'HUMAN' && selected.needsAttention
+              const handedOff = customer && !unanswered && selected.state !== 'AI' && selected.needsAttention
                 && !!message.content && message.content === selected.lastCustomerMessage
               const missed = unanswered || handedOff
-                || (customer && selected.state !== 'HUMAN' && selected.needsAttention && !!message.content
+                || (customer && selected.state === 'AI' && selected.needsAttention && !!message.content
                   && message.content === selected.lastCustomerMessage)
               const chosen = replyTo?.id === message.id
               return <div key={message.id} className={`wa-bubble ${customer ? 'in' : 'out'}${first ? ' first' : ''}${missed ? ' missed' : ''}${chosen ? ' chosen' : ''}`}
                 role={customer ? 'button' : undefined} tabIndex={customer ? 0 : undefined} title={customer ? 'Clique para responder a esta mensagem' : undefined}
                 onClick={customer ? () => setReplyTo(chosen ? null : message) : undefined}>
-                {missed && <span className="wa-missed-tag">{handedOff ? '⚠️ Isa chamou a equipe' : '⚠️ A Isa não soube responder'}</span>}
+                {missed && <span className="wa-missed-tag">{handedOff ? '⚠️ Aguardando a equipe' : '⚠️ A Isa não soube responder'}</span>}
                 {!customer && first && <span className="wa-author" style={{ color: message.role === 'AI' ? '#06cf9c' : nameColor(message.staffName ?? '') }}>
                   {message.role === 'AI' ? 'Isa (assistente)' : message.staffName ?? 'Equipe Pós Leve'}</span>}
                 <MessageImages images={message.images} />
