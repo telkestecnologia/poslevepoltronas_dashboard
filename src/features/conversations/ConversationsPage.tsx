@@ -11,7 +11,7 @@ import './conversations.css'
 import { LeadOriginChip } from '../leads/LeadOriginChip'
 import { go } from '../../router'
 
-type Filter = 'ALL' | 'HELP' | 'WHATSAPP' | 'SITE' | 'GESTAO'
+type Filter = 'ALL' | 'HELP' | 'WHATSAPP' | 'SITE'
 
 function hour(iso: string) {
   return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
@@ -107,9 +107,9 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
   const helpCount = conversations.filter(item => item.needsAttention).length
   const visible = conversations.filter(item => filter === 'ALL'
     || (filter === 'HELP' && item.needsAttention)
-    || (filter === 'WHATSAPP' && item.channel === 'WHATSAPP')
-    || (filter === 'SITE' && item.channel === 'SITE')
-    || (filter === 'GESTAO' && item.channel === 'GESTAO'))
+    // A conversa das proprietárias (Gestão Pós Leve) fica junto das do WhatsApp, com o nome delas (pedido da Aline).
+    || (filter === 'WHATSAPP' && (item.channel === 'WHATSAPP' || item.channel === 'GESTAO'))
+    || (filter === 'SITE' && item.channel === 'SITE'))
 
   function open(id: string) {
     if (id !== selectedId) onSelect(id)
@@ -217,10 +217,8 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
         {listError && <div className="wa-demo wa-error">{listError}</div>}
         <div className="wa-filters" role="tablist" aria-label="Filtrar conversas">
           {([['HELP', `Pediu ajuda${helpCount ? ` ${helpCount}` : ''}`],
-            ['WHATSAPP', `WhatsApp ${conversations.filter(item => item.channel === 'WHATSAPP').length}`],
-            ['SITE', `Site ${conversations.filter(item => item.channel === 'SITE').length}`],
-            // Conversas particulares das proprietárias com a Isa pelo WhatsApp (Gestão Pós Leve).
-            ['GESTAO', `Gestão ${conversations.filter(item => item.channel === 'GESTAO').length}`]] as const)
+            ['WHATSAPP', `WhatsApp ${conversations.filter(item => item.channel === 'WHATSAPP' || item.channel === 'GESTAO').length}`],
+            ['SITE', `Site ${conversations.filter(item => item.channel === 'SITE').length}`]] as const)
             .map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={filter === value}
               className={`${filter === value ? 'selected' : ''}${value === 'HELP' ? ' wa-filter-help' : ''}`} onClick={() => setFilter(value)}>{label}</button>)}
         </div>
@@ -238,8 +236,8 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                 {item.lastMessageRole !== 'CUSTOMER' && <span className="wa-ticks">✓✓ </span>}
                 {`${item.lastMessageRole === 'AI' ? 'Isa: ' : item.lastMessageRole === 'STAFF' ? `${item.staffName ?? 'Equipe'}: ` : ''}${item.lastMessagePreview ?? ''}`}</span>
                 {item.needsAttention && <span className="wa-badge">!</span>}</span>
-              <span className={`wa-state ${rowState.tone}`}>{rowState.label} • {whatsAppRow ? 'WhatsApp' : 'Site'}</span>
-              {(() => {
+              <span className={`wa-state ${rowState.tone}`}>{item.channel === 'GESTAO' ? 'Proprietária • WhatsApp • particular' : `${rowState.label} • ${whatsAppRow ? 'WhatsApp' : 'Site'}`}</span>
+              {item.channel !== 'GESTAO' && (() => {
                 // Etapa do atendimento antes de abrir a conversa; sem pedido ainda, é o primeiro contato.
                 const stage = item.stage ?? 'Primeiro contato'
                 return stage && <span className={`wa-stage ${stageTone(stage).tone}`}>{stageTone(stage).icon} {stage}</span>
@@ -257,17 +255,19 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
             <button type="button" className="wa-back" aria-label="Voltar para a lista" onClick={() => onSelect(null)}><ArrowLeft size={20} /></button>
             <div className="wa-chat-title"><strong>{customerLabel(selected)}{customerNumber(selected) && <small className="wa-number"> {customerNumber(selected)}</small>}</strong>
               {/* Topo enxuto (25/11/2026): situação, etapa e origem numa linha só; canal e data ficam no resumo (ⓘ). */}
-              <small className="wa-chat-meta"><button type="button" className={`wa-state wa-state-link ${state.tone}`} onClick={() => openSummary()}
+              {selected.channel === 'GESTAO'
+                ? <small className="wa-chat-meta"><span className="wa-stage">Gestão Pós Leve • conversa particular</span></small>
+                : <small className="wa-chat-meta"><button type="button" className={`wa-state wa-state-link ${state.tone}`} onClick={() => openSummary()}
                 title="Ver o resumo do atendimento">{state.label} ⓘ</button>
                 <span className={`wa-stage ${stageTone(selected.stage ?? 'Primeiro contato').tone}`}>{stageTone(selected.stage ?? 'Primeiro contato').icon} {selected.stage ?? 'Primeiro contato'}</span>
-              <LeadOriginChip credentials={credentials} conversationId={selected.id} phone={selected.customerPhone} /></small></div>
+              <LeadOriginChip credentials={credentials} conversationId={selected.id} phone={selected.customerPhone} /></small>}</div>
             {/* Venda fechada pela equipe (desconto, sinal, maquininha): pedido manual com o que a cliente já passou para a Isa. */}
             {selected.channel !== 'GESTAO' && <>
             <button type="button" className="wa-assign outline" title="Cadastro Manual com os dados desta conversa"
               onClick={() => go(`/pedido-manual?conversa=${encodeURIComponent(selected.id)}`)}>Cadastro Manual</button>
             <button type="button" className={`wa-assign${selected.state === 'HUMAN' ? ' outline' : ''}`} disabled={busy} onClick={() => void toggleAssignment(selected)}>
               {selected.state === 'HUMAN' ? 'Devolver para a Isa' : 'Assumir conversa'}</button></>}
-            {canReset && <button type="button" className="wa-assign outline danger" disabled={busy} title="Só no ambiente de testes"
+            {canReset && selected.channel !== 'GESTAO' && <button type="button" className="wa-assign outline danger" disabled={busy} title="Só no ambiente de testes"
               onClick={() => void resetConversation(selected)}>Apagar conversa</button>}
           </header>
           {summaryOpen && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSummaryOpen(false) }}>
