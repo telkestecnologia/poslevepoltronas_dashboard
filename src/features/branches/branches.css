@@ -244,6 +244,8 @@ button.branch-chair:hover { filter: brightness(0.98); }
 .bm-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px 74px 32px; gap: 8px; align-items: center; padding: 6px 8px 6px 12px;
   border-radius: 10px; background: #fff; border: 1px solid #e6eeee; }
 .bm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: #1f3340; }
+.bm-row.bm-city { grid-template-columns: minmax(0, 1fr) 118px 128px 74px 32px; }
+@media (max-width: 480px) { .bm-row.bm-city { grid-template-columns: minmax(0, 1fr) 110px 32px; } .bm-row.bm-city > .bm-price:first-of-type { grid-column: 1 / -1; grid-row: 3; } }
 .bm-price { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #6b7f86; }
 .bm-price input { width: 100%; min-width: 0; height: 36px; text-align: right; font-weight: 700; }
 .bm-price input:disabled { opacity: 0.45; }

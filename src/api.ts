@@ -46,7 +46,8 @@ export type CourierInput = {
 export type Municipality = { code: string; name: string; uf: string }
 /** Bairro com frete próprio (ex.: em Fortaleza cada bairro tem um valor); os demais usam o frete da cidade. */
 export type DistrictFreight = { name: string; freightCents: number }
-export type BranchMunicipality = Municipality & { freightCents: number; districts?: DistrictFreight[] }
+/** generalCep: CEP da cidade toda (Filial 2), 8 dígitos; vazio quando o CEP muda por rua. */
+export type BranchMunicipality = Municipality & { freightCents: number; districts?: DistrictFreight[]; generalCep?: string | null }
 export type Branch = {
   id: string
   name: string
@@ -56,7 +57,7 @@ export type Branch = {
 }
 export type BranchInput = {
   name: string
-  municipalities: { code: string; freightCents: number; districts?: DistrictFreight[] }[]
+  municipalities: { code: string; freightCents: number; districts?: DistrictFreight[]; generalCep?: string | null }[]
   active: boolean
 }
 export type ManualBlock = {
@@ -198,7 +199,7 @@ export type Account = {
 export type ConversationState = 'AI' | 'HUMAN' | 'PAUSED' | 'CLOSED'
 export type ConversationRole = 'CUSTOMER' | 'AI' | 'STAFF'
 export type Conversation = {
-  id: string; channel: 'SITE' | 'WHATSAPP'; state: ConversationState; startedAt: string; lastMessageAt: string
+  id: string; channel: 'SITE' | 'WHATSAPP' | 'GESTAO'; state: ConversationState; startedAt: string; lastMessageAt: string
   lastMessagePreview: string; lastMessageRole: ConversationRole; messageCount: number
   needsAttention: boolean; staffName: string | null; lastCustomerMessage?: string | null
   customerPhone?: string | null; windowOpen?: boolean | null
@@ -323,7 +324,8 @@ export type AiKnowledge = {
   answer: string
   status: 'PENDING' | 'PROCESSING' | 'INDEXED' | 'FAILED'
   /** STAFF_LEARNING: a Isa aprendeu sozinha com a resposta da equipe no WhatsApp. */
-  origin?: 'MANUAL' | 'UNANSWERED_QUESTION' | 'STAFF_LEARNING' | string
+  /** OWNER: ensinado pela Gestão Pós Leve (proprietárias) no WhatsApp com a Isa. */
+  origin?: 'MANUAL' | 'UNANSWERED_QUESTION' | 'STAFF_LEARNING' | 'OWNER' | string
   /** false: fora das respostas da Isa. Aprendido com a equipe chega assim e só vale depois de aprovado. */
   active: boolean
   createdAt: string
@@ -800,6 +802,12 @@ export const api = {
     request<ConversationMessage>(credentials, `/conversations/${encodeURIComponent(id)}/messages`, {
       method: 'POST', body: JSON.stringify({ content }),
     }),
+  /** Botão "Apagar conversa": só existe no ambiente de testes (dev) e só para o administrador. */
+  conversationResetAvailable: (credentials: string) =>
+    request<{ enabled: boolean }>(credentials, '/conversations/reset-available'),
+  resetConversation: (credentials: string, id: string) =>
+    request<{ conversations: number; messages: number; drafts: number; notes: number }>(credentials,
+      `/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   setConversationState: (credentials: string, id: string, state: ConversationState) =>
     request<Conversation>(credentials, `/conversations/${encodeURIComponent(id)}/state`, {
       method: 'POST', body: JSON.stringify({ state }),
