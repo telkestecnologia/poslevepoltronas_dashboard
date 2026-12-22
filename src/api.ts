@@ -427,6 +427,17 @@ export type CommitmentInput = {
 }
 export type FinanceQuery = { from: string; to: string; branchId: string; page: number; size: number }
 
+/** Lançamento do extrato da conta Asaas: valueCents negativo nas saídas; balanceCents é o saldo logo depois dele. */
+export type AsaasStatementEntry = {
+  id: string; date: string; type: string; label: string; description: string; valueCents: number; balanceCents: number
+  paymentId: string | null; orderId: string | null; customerName: string | null; chairCode: string | null
+}
+/** available false: a filial não tem conta Asaas conectada. truncated: o período tinha mais lançamentos que o limite. */
+export type AsaasStatement = {
+  available: boolean; branchId: string; accountName: string | null; sandbox: boolean; balanceCents: number
+  inflowCents: number; outflowCents: number; truncated: boolean; entries: AsaasStatementEntry[]
+}
+
 /** Situação da antecipação no Asaas. */
 export type AnticipationStatus = 'PENDING' | 'SCHEDULED' | 'CREDITED' | 'DEBITED' | 'DENIED' | 'CANCELLED' | 'OVERDUE'
 /** Pagamento no cartão aprovado que ainda vai cair na conta (um parcelamento inteiro ou a cobrança à vista). */
@@ -705,6 +716,8 @@ export const api = {
     request<AnticipationSimulation>(credentials, `/anticipations/orders/${encodeURIComponent(orderId)}/simulate`, { method: 'POST' }),
   requestAnticipation: (credentials: string, orderId: string) =>
     request<Anticipation>(credentials, `/anticipations/orders/${encodeURIComponent(orderId)}`, { method: 'POST' }),
+  asaasStatement: (credentials: string, query: { branchId: string; from: string; to: string }) =>
+    request<AsaasStatement>(credentials, `/finance/asaas-statement?${new URLSearchParams(query)}`),
   finance: (credentials: string, query: FinanceQuery) =>
     request<FinancialReport>(credentials, `/finance?${new URLSearchParams({
       from: query.from, to: query.to, branchId: query.branchId, page: String(query.page), size: String(query.size),
