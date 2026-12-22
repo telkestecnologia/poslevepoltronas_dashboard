@@ -8,6 +8,7 @@ import { downloadFinanceReport } from './financeReport'
 import { announceSaved } from '../../components/SavedToast'
 import { OutflowModal, categoryLabel } from './OutflowModal'
 import { AnticipationPanel } from './Anticipation'
+import { AsaasStatementPanel } from './AsaasStatement'
 import './financeReport.css'
 import { AllBranchesOption } from '../../components/BranchScopePicker'
 import { useBranchScope } from '../../utils/branchScope'
@@ -377,6 +378,10 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
       </div>
 
       <AnticipationPanel credentials={credentials} branchId={branchId}
+        branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
+        onBranchChange={changeBranch} />
+
+      <AsaasStatementPanel credentials={credentials} branchId={branchId}
         branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
         onBranchChange={changeBranch} />
 
