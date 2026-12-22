@@ -55,7 +55,9 @@ export function AsaasStatementPanel({ credentials, branchId, branches, onBranchC
   const latest = useRef(0)
   const load = useCallback(() => {
     const call = ++latest.current
-    setData(null)
+    // Mesma filial (outro período, Atualizar): a lista atual fica na tela até a nova chegar, sem a página pular.
+    // Outra filial: some na hora, para não mostrar o extrato de uma filial com o nome da outra.
+    setData(current => current && current.branchId === effectiveBranch ? current : null)
     setError('')
     setPage(0)
     if (!effectiveBranch) { setLoading(false); return }
@@ -109,9 +111,10 @@ export function AsaasStatementPanel({ credentials, branchId, branches, onBranchC
 
     {data && !data.available && <p className="order-muted">Esta filial não tem conta Asaas conectada.</p>}
     {error && <div className="form-error" role="alert">{error}</div>}
-    {loading && <p className="order-muted" role="status">Consultando o Asaas...</p>}
+    {loading && !data && <div className="asaas-loading" role="status">Consultando o Asaas...</div>}
+    {loading && data && <span className="finance-loading" role="status">Atualizando extrato...</span>}
 
-    {data?.available && <>
+    {data?.available && <div className={loading ? 'asaas-body is-refreshing' : 'asaas-body'}>
       <div className="ant-summary asaas-summary">
         <div><span>Saldo na conta agora</span><strong>{currency(data.balanceCents)}</strong>
           <small>{data.accountName ?? branchName}</small></div>
@@ -145,6 +148,6 @@ export function AsaasStatementPanel({ credentials, branchId, branches, onBranchC
         <div><button type="button" className="button secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>Anterior</button>
           <button type="button" className="button secondary" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Próxima</button></div>
       </div>}
-    </>}
+    </div>}
   </section>
 }

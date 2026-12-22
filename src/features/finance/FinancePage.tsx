@@ -381,10 +381,6 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
         branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
         onBranchChange={changeBranch} />
 
-      <AsaasStatementPanel credentials={credentials} branchId={branchId}
-        branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
-        onBranchChange={changeBranch} />
-
       <section className="panel finance-statement" aria-labelledby="finance-statement-title">
         <div className="finance-panel-heading"><div><span className="eyebrow">EXTRATO</span>
           <h2 id="finance-statement-title">Movimentações</h2></div>
@@ -465,6 +461,11 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
               onClick={() => setCurrentPage(value => value + 1)}>Próxima</button></div>
         </div>}
       </section>
+
+      {/* No fim da página: o extrato carrega do Asaas depois e não empurra o que está acima. */}
+      <AsaasStatementPanel credentials={credentials} branchId={branchId}
+        branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
+        onBranchChange={changeBranch} />
     </div>}
     {outflowOpen && <OutflowModal credentials={credentials} branches={onlyOfficialBranches(branches, branch => branch.name)}
       defaultBranchId={branchId} onClose={() => setOutflowOpen(false)} onSaved={() => setReloadKey(key => key + 1)} />}
