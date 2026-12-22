@@ -28,3 +28,9 @@
 }
 
 @media (max-width: 720px) { .asaas-statement { padding: 19px 16px; } }
+
+/* Carregando: ocupa o espaço de uma página de lançamentos, para o painel não encolher e crescer de novo. */
+.asaas-loading { display: grid; place-items: center; min-height: 420px; color: var(--muted); font-size: 13px;
+  border: 1px dashed var(--line); border-radius: 13px; }
+.asaas-body { display: grid; gap: 14px; transition: opacity 0.15s; }
+.asaas-body.is-refreshing { opacity: 0.55; pointer-events: none; }
