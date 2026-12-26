@@ -15,3 +15,5 @@
   font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rn-signed { display: grid; gap: 6px; }
 .rn-signed small { color: #4f6b71; font-size: 13px; }
+.rn-fixed { display: grid; align-content: center; min-height: 42px; font-size: 14px; color: #23434a; }
+.rn-fixed small { font-weight: 500; color: #4f6b71; }

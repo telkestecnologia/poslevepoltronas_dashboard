@@ -50,7 +50,7 @@ export function RenewalCard({ credentials, order, onChange }: { credentials: str
 
   // Também quando a equipe muda data, valor ou pagamento em outro cartão desta tela.
   useEffect(() => { void load().catch(cause => setError(getMessage(cause))) },
-    [load, order.status, order.totalCents, order.totalPaidCents, order.pickupDate, order.end])
+    [load, order.status, order.totalCents, order.totalPaidCents, order.deliveryDate, order.start, order.pickupDate, order.end])
   useEffect(() => {
     if (!waiting) return
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load().catch(() => undefined) }, POLL_MS)
@@ -105,12 +105,15 @@ function ContractText({ renewal }: { renewal: OrderRenewal }) {
   </details>
 }
 
-/** Como o pedido fica: retirada, aluguel e frete totais. Só o que mudar é alterado. */
+/** Como o pedido fica: entrega (até a poltrona ser entregue), retirada, aluguel e frete totais. Só o que mudar é alterado. */
 function RenewalForm({ credentials, order, onCancel, onDone }: {
   credentials: string; order: Order; onCancel: () => void; onDone: () => Promise<void>
 }) {
   const plans = usePricingPlans(credentials)
+  const delivery = order.deliveryDate ?? order.start
   const pickup = order.pickupDate ?? order.end
+  const delivered = order.status === 'IN_USE' || order.status === 'PICKUP_PENDING'
+  const [start, setStart] = useState(delivery)
   const [end, setEnd] = useState(pickup)
   const [plan, setPlan] = useState('')
   const [rental, setRental] = useState(centsText(order.rentalCents))
@@ -121,19 +124,35 @@ function RenewalForm({ credentials, order, onCancel, onDone }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const paid = paidCents(order)
-  const days = rentalDays(order.start, end)
+  const days = rentalDays(start, end)
   const total = toCents(rental) + toCents(freight)
-  const minimum = todayIso() > addDays(order.start, 1) ? todayIso() : addDays(order.start, 1)
+  const minimum = start && todayIso() < addDays(start, 1) ? addDays(start, 1) : todayIso()
   const problem = !days ? 'A retirada precisa ser depois da entrega.'
+    : start !== delivery && start < todayIso() ? 'A nova entrega precisa ser a partir de hoje.'
     : end !== pickup && end < todayIso() ? 'A nova retirada precisa ser a partir de hoje.'
       : total <= 0 ? 'Informe o valor do aluguel ou do frete.'
         : total < paid ? `O total fica abaixo do que já foi pago (${currency(paid)}).` : ''
+
+  const changes = [
+    start !== delivery && `a entrega passa para ${dateLabel(start)}`,
+    end !== pickup && `a retirada passa para ${dateLabel(end)}`,
+    (start < delivery || end > pickup) && 'a poltrona fica reservada nos dias a mais',
+    end < pickup && 'os dias depois da retirada são liberados',
+    total !== order.totalCents && `o total do pedido passa para ${currency(total)}`,
+  ].filter(Boolean)
+
+  // Com plano escolhido, a retirada acompanha a entrega.
+  function changeStart(value: string) {
+    setStart(value)
+    const found = findPlan(plans, plan)
+    if (value && found) setEnd(addDays(value, found.days))
+  }
 
   function choosePlan(label: string) {
     setPlan(label)
     const found = findPlan(plans, label)
     if (!found) return
-    setEnd(addDays(order.start, found.days))
+    if (start) setEnd(addDays(start, found.days))
     setRental(centsText(found.priceCents))
   }
 
@@ -150,7 +169,7 @@ function RenewalForm({ credentials, order, onCancel, onDone }: {
           placeType: ficha?.placeType ?? null, parking: ficha?.parking ?? null, floor: ficha?.floor ?? null,
         })
       }
-      await api.prepareOrderRenewal(credentials, order.id, { end, rentalCents: toCents(rental), freightCents: toCents(freight),
+      await api.prepareOrderRenewal(credentials, order.id, { start, end, rentalCents: toCents(rental), freightCents: toCents(freight),
         plan: plan || undefined, reason: reason.trim() || undefined })
       await onDone()
     } catch (cause) {
@@ -168,7 +187,11 @@ function RenewalForm({ credentials, order, onCancel, onDone }: {
         {plans.map(planLabel).map(label => <option key={label} value={label}>{label}</option>)}
         <option value={OTHER_PERIOD}>{OTHER_PERIOD}</option>
       </select></label>}
-    <label className="ml-field">Retirada<DateField label="Retirada" value={end} min={minimum} onChange={setEnd} /></label>
+    <div className="rn-values">
+      {delivered ? <div className="ml-field">Entrega<span className="rn-fixed">{dateLabel(delivery)}<small>já entregue</small></span></div>
+        : <label className="ml-field">Entrega<DateField label="Entrega" value={start} min={todayIso()} onChange={changeStart} /></label>}
+      <label className="ml-field">Retirada<DateField label="Retirada" value={end} min={minimum} onChange={setEnd} /></label>
+    </div>
     <div className="rn-values">
       <label className="ml-field">Aluguel total (R$)<input inputMode="decimal" value={rental} onChange={event => setRental(event.target.value)} /></label>
       <label className="ml-field">Frete (R$)<input inputMode="decimal" value={freight} onChange={event => setFreight(event.target.value)} /></label>
@@ -178,15 +201,12 @@ function RenewalForm({ credentials, order, onCancel, onDone }: {
     {needsCpf && <label className="ml-field">CPF da cliente (vai no contrato)
       <input inputMode="numeric" value={formatCpf(cpf)} maxLength={14} placeholder="000.000.000-00" onChange={event => setCpf(event.target.value)} /></label>}
     {problem ? <p className="ml-warn">{problem}</p> : <dl className="rn-summary">
-      <div><dt>Período</dt><dd>{dateLabel(order.start)} a {dateLabel(end)} ({daysText(days!)})</dd></div>
+      <div><dt>Período</dt><dd>{dateLabel(start)} a {dateLabel(end)} ({daysText(days!)})</dd></div>
       <div><dt>Total</dt><dd>{currency(total)}</dd></div>
       <div><dt>Já pago</dt><dd>{currency(paid)}</dd></div>
       <div className="due"><dt>A cliente vai pagar</dt><dd>{currency(total - paid)}</dd></div>
     </dl>}
-    {!problem && (end !== pickup || total !== order.totalCents) && <p className="ml-help">Ao gerar,
-      {end !== pickup ? ` a retirada passa para ${dateLabel(end)}${end > pickup ? ' e a poltrona fica reservada até lá' : ' e os dias depois dela são liberados'}` : ''}
-      {end !== pickup && total !== order.totalCents ? ', e' : ''}
-      {total !== order.totalCents ? ` o total do pedido passa para ${currency(total)}` : ''}.</p>}
+    {!problem && changes.length > 0 && <p className="ml-help">Ao gerar, {changes.join('; ')}.</p>}
     <div className="ml-share-actions">
       <button type="button" className="button primary" disabled={busy || !!problem} onClick={() => void generate()}>
         <FileSignature size={16} /> {busy ? 'Gerando...' : total > paid ? 'Gerar contrato e pagamento' : 'Gerar contrato'}</button>

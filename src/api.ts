@@ -132,7 +132,7 @@ export type OrderRenewal = {
   title: string | null; sections: { title: string | null; paragraphs: string[] }[] | null; documentDate: string | null
   preparedAt: string; acceptedAt: string | null; declinedAt: string | null
 }
-export type OrderRenewalInput = { end: string; rentalCents: number; freightCents: number; plan?: string; reason?: string }
+export type OrderRenewalInput = { start: string; end: string; rentalCents: number; freightCents: number; plan?: string; reason?: string }
 export type OrderIssue = {
   id: string; title: string; description: string; status: 'OPEN' | 'RESOLVED'
   resolution: string; openedBy: string; openedAt: string; resolvedBy: string | null; resolvedAt: string | null
