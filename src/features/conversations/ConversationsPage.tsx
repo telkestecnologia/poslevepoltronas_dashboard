@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Paperclip, RefreshCw, Send, X, Me
 import { api, ApiError, sendConversationAttachment, type Conversation, type ConversationAnalysis, type ConversationMessage } from '../../api'
 import { conversationState, customerLabel, customerNumber, nameColor, stageTone } from '../../utils/conversations'
 import { MessageImages, WhatsAppText } from './WhatsAppText'
+import { MessageAttachment } from './MessageAttachment'
 import { VoiceRecorder } from './VoiceRecorder'
 import { CustomerLinksCards } from './CustomerLinksCard'
 import { conversationRecap } from './conversationRecap'
@@ -100,9 +101,17 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
     return () => clearInterval(timer)
   }, [selectedId, loadChat, chatMissing])
 
+  // Pela última mensagem, não pela quantidade: o backend manda no máximo 300 e o total para de mudar.
+  const atEnd = useRef(true)
+  const lastTop = useRef(0)
+  const lastMessageId = messages[messages.length - 1]?.id
+  const scrollToEnd = useCallback(() => { thread.current?.scrollTo({ top: thread.current.scrollHeight }) }, [])
   useEffect(() => {
-    thread.current?.scrollTo({ top: thread.current.scrollHeight })
-  }, [messages.length, selectedId])
+    atEnd.current = true
+    scrollToEnd()
+  }, [lastMessageId, selectedId, scrollToEnd])
+  // Foto ou vídeo que termina de carregar aumenta a conversa: quem estava no fim continua no fim.
+  const keepAtEnd = () => { if (atEnd.current) scrollToEnd() }
 
   const helpCount = conversations.filter(item => item.needsAttention).length
   const visible = conversations.filter(item => filter === 'ALL'
@@ -300,7 +309,14 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
               })()}
             </section>
           </div>}
-          <div className="wa-thread" ref={thread}>
+          <div className="wa-thread" ref={thread} onLoadCapture={keepAtEnd} onLoadedMetadataCapture={keepAtEnd}
+            onScroll={event => {
+              const box = event.currentTarget
+              // Só sai do fim quem rolou para cima: a foto que carrega também afasta o fim, sem ninguém rolar.
+              if (box.scrollHeight - box.scrollTop - box.clientHeight < 80) atEnd.current = true
+              else if (box.scrollTop < lastTop.current) atEnd.current = false
+              lastTop.current = box.scrollTop
+            }}>
             {messages.map((message, index) => {
               const customer = message.role === 'CUSTOMER'
               const previous = messages[index - 1]
@@ -320,11 +336,7 @@ export function ConversationsPage({ credentials, selectedId, onSelect }: Props) 
                 {!customer && first && <span className="wa-author" style={{ color: message.role === 'AI' ? '#06cf9c' : nameColor(message.staffName ?? '') }}>
                   {message.role === 'AI' ? 'Isa (assistente)' : message.staffName ?? 'Equipe Pós Leve'}</span>}
                 <MessageImages images={message.images} />
-                {message.attachments?.map(file => file.kind === 'IMAGE'
-                  ? <a key={file.url} className="wa-photo" href={file.url} target="_blank" rel="noopener noreferrer"><img src={file.url} alt={file.filename} loading="lazy" /></a>
-                  : file.kind === 'VIDEO' ? <video key={file.url} className="wa-video" src={file.url} controls preload="metadata" />
-                    : file.kind === 'AUDIO' ? <audio key={file.url} className="wa-audio" src={file.url} controls preload="metadata" />
-                      : <a key={file.url} className="wa-file" href={file.url} target="_blank" rel="noopener noreferrer">📄 {file.filename}</a>)}
+                {message.attachments?.map((file, position) => <MessageAttachment key={position} file={file} />)}
                 {message.content && <WhatsAppText text={message.content} />}
                 <span className="wa-meta">{hour(message.createdAt)}{!customer && <span className="wa-ticks"> ✓✓</span>}</span>
               </div>

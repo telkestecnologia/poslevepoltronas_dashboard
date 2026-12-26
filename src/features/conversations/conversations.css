@@ -166,6 +166,10 @@
 }
 .wa-input button:disabled { opacity: 0.55; }
 
+/* Em qualquer tela a conversa rola por dentro; sem isto ela cresce além da caixa e o fim fica cortado. */
+.wa-list, .wa-chat, .wa-thread { min-height: 0; }
+.wa-chat-head, .wa-composer { flex: none; }
+
 /* Celular: uma coluna por vez, nada rola para o lado. */
 @media (max-width: 760px) {
   .wa { grid-template-columns: 1fr; height: calc(100vh - 210px); }
@@ -274,9 +278,6 @@
 /* Computador: a conversa cabe na tela (rola só dentro) e o campo de digitar fica sempre visível embaixo. */
 @media (min-width: 901px) {
   .wa { height: calc(100vh - 260px); min-height: 480px; }
-  .wa-list, .wa-chat { min-height: 0; }
-  .wa-thread { min-height: 0; }
-  .wa-chat-head, .wa-composer { flex: none; }
 }
 
 /* Botão de recolher os contatos: só no computador. */
