@@ -28,6 +28,7 @@ import { LeadOriginChip } from '../leads/LeadOriginChip'
 import { ChairSwap } from './ChairSwap'
 import { ContractFileCard, OrderNoteCard, PaymentsCard } from './OrderExtras'
 import { ManualLinksCard } from './ManualLinks'
+import { RenewalCard } from './RenewalCard'
 import { StepDocument } from './StepDocuments'
 import { SaleDetailsSummary } from './SaleDetailsCard'
 import { OrderAnticipationCard } from '../finance/Anticipation'
@@ -608,6 +609,8 @@ export function OrderDetailPage({ credentials, id, onBack }: Props) {
         })()}
         {isRealOrder(order) && order.totalPaidCents ? <OrderAnticipationCard key={order.id} credentials={credentials} orderId={order.id} /> : null}
         {order.source === 'MANUAL' && <ManualLinksCard credentials={credentials} order={order} onChange={setOrder} />}
+        {!contractOnly && isRealOrder(order) && <RenewalCard key={`renewal:${order.id}`} credentials={credentials} order={order}
+          onChange={changed => { revision.current += 1; setOrder(changed) }} />}
         {teamPayments(order) && <PaymentsCard credentials={credentials} order={order} busy={busy} perform={perform} />}
         {order.source === 'MANUAL' && <SaleDetailsSummary key={order.id} credentials={credentials} order={order}
           onEdit={() => go(`/pedido-manual?pedido=${encodeURIComponent(order.id)}`)} />}

@@ -121,6 +121,18 @@ export type PaymentLinkState = {
   status: 'NONE' | 'READY' | 'WAITING' | 'PAID' | 'REVIEW'; url: string | null; phone: string; amountCents: number
   method: string | null; paidAt: string | null; receiptImageUrl: string | null; receiptPdfUrl: string | null
 }
+/**
+ * Novo contrato de um pedido já confirmado (mais dias, outro valor, dados corrigidos). OUTDATED: o pedido mudou depois e é
+ * preciso gerar outro. contractUrl só enquanto pode ser aceito; paymentUrl só enquanto falta pagar.
+ */
+export type OrderRenewal = {
+  id: string; orderId: string; status: 'READY' | 'DECLINED' | 'ACCEPTED' | 'OUTDATED' | 'CANCELLED'
+  contractUrl: string | null; paymentUrl: string | null; missingCents: number; start: string; end: string
+  rentalCents: number; freightCents: number; totalCents: number; reason: string | null
+  title: string | null; sections: { title: string | null; paragraphs: string[] }[] | null; documentDate: string | null
+  preparedAt: string; acceptedAt: string | null; declinedAt: string | null
+}
+export type OrderRenewalInput = { end: string; rentalCents: number; freightCents: number; plan?: string; reason?: string }
 export type OrderIssue = {
   id: string; title: string; description: string; status: 'OPEN' | 'RESOLVED'
   resolution: string; openedBy: string; openedAt: string; resolvedBy: string | null; resolvedAt: string | null
@@ -885,6 +897,17 @@ export const api = {
     request<PaymentLinkState>(credentials, `/orders/${encodeURIComponent(id)}/manual/payment-link`),
   preparePaymentLink: (credentials: string, id: string) =>
     request<PaymentLinkState>(credentials, `/orders/${encodeURIComponent(id)}/manual/payment-link`, { method: 'POST' }),
+  /** Novos contratos do pedido, do mais novo para o mais antigo. */
+  orderRenewals: (credentials: string, id: string) =>
+    request<OrderRenewal[]>(credentials, `/orders/${encodeURIComponent(id)}/renewals`),
+  /** Aplica retirada e valores ao pedido e gera o contrato novo com o link do que falta. Repetir devolve o mesmo. */
+  prepareOrderRenewal: (credentials: string, id: string, data: OrderRenewalInput) =>
+    request<OrderRenewal>(credentials, `/orders/${encodeURIComponent(id)}/renewals`, { method: 'POST', body: JSON.stringify(data) }),
+  cancelOrderRenewal: (credentials: string, id: string, renewalId: string) =>
+    request<OrderRenewal>(credentials, `/orders/${encodeURIComponent(id)}/renewals/${encodeURIComponent(renewalId)}`, { method: 'DELETE' }),
+  /** Pedidos desta cliente com um novo contrato por aceitar, ou aceito e por pagar. */
+  pendingRenewals: (credentials: string, phone: string) =>
+    request<{ order: Order; renewal: OrderRenewal }[]>(credentials, `/orders/renewals/pending?phone=${encodeURIComponent(phone)}`),
   /** Aguardando pagamento, mas combinado para depois: o pedido segue confirmado com saldo. */
   confirmManualOrder: (credentials: string, id: string) =>
     request<Order>(credentials, `/orders/${encodeURIComponent(id)}/manual/confirm`, { method: 'POST' }),

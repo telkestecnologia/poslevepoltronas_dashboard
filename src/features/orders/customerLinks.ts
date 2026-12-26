@@ -1,5 +1,5 @@
-import { api, ApiError, type Conversation, type Order } from '../../api'
-import { currency } from '../../data/orders'
+import { api, ApiError, type Conversation, type Order, type OrderRenewal } from '../../api'
+import { currency, dateLabel } from '../../data/orders'
 import { brazilPhoneDigits } from '../../utils/phone'
 
 /** Links da cliente do pedido manual e a mensagem pronta com eles. */
@@ -47,6 +47,22 @@ export async function existingCustomerLinks(credentials: string, order: Order): 
     needsContract ? api.contractLink(credentials, order.id) : null, needsPayment ? api.paymentLink(credentials, order.id) : null])
   if ((needsContract && !contract?.url) || (needsPayment && !payment?.url)) return null
   return result(order, contract?.url ?? null, payment?.url ?? null)
+}
+
+/** Mensagem do novo contrato (pedido já confirmado que mudou), com o pagamento do que falta junto. */
+export function renewalLinks(order: Order, renewal: OrderRenewal): CustomerLinks {
+  const { contractUrl, paymentUrl } = renewal
+  const amount = currency(renewal.missingCents)
+  const hello = `Olá, ${order.customerName.trim().split(/\s+/)[0] ?? ''}!`
+  const updated = `${hello} Atualizamos a locação da sua poltrona Pós Leve: de ${dateLabel(renewal.start)} a ${dateLabel(renewal.end)}, `
+    + `total de ${currency(renewal.totalCents)}.`
+  const text = contractUrl && paymentUrl ? `${updated} São dois passos:\n\n`
+      + `*1. Novo contrato:* leia até o final e toque em "Aceito".\n${contractUrl}\n\n`
+      + `*2. Pagamento de ${amount}:* depois de aceitar o contrato, pague por Pix ou cartão.\n${paymentUrl}`
+    : contractUrl ? `${updated} Aqui está o novo contrato. É só ler até o final e tocar em "Aceito": ${contractUrl}`
+      : paymentUrl ? `${hello} Recebemos o aceite do novo contrato da sua poltrona Pós Leve. Falta só o pagamento de ${amount}, por Pix ou cartão: ${paymentUrl}` : ''
+  return { contractUrl, paymentUrl, text, notice: renewal.missingCents > 0 && !paymentUrl
+    ? `Faltam ${amount}, mas esta filial não recebe pagamento pelo link: combine o pagamento com a cliente.` : '' }
 }
 
 /** Mesmo celular, com ou sem o 55 e o 9. */

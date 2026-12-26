@@ -39,7 +39,9 @@ function ShareLink({ url, paymentUrl, phone, message }: { url: string; paymentUr
 }
 
 /** Contrato assinado pela cliente pelo link (mesmo texto do site), aberto para leitura. */
-export function SignedContract({ state, open = false }: { state: ContractLinkState; open?: boolean }) {
+export function SignedContract({ state, open = false }: {
+  state: Pick<ContractLinkState, 'title' | 'sections' | 'documentDate' | 'acceptedAt' | 'phone'>; open?: boolean
+}) {
   return <details className="ml-contract" open={open}>
     <summary><FileSignature size={16} /> Ver o contrato assinado{state.acceptedAt ? ` em ${when(state.acceptedAt)}` : ''}</summary>
     <div className="ml-contract-text">
