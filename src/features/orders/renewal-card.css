@@ -1,0 +1,19 @@
+/* Novo contrato e pagamento de um pedido já confirmado. */
+.rn-card > .button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.rn-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rn-form .ml-field { max-width: none; }
+.rn-form .ml-field .optional { font-weight: 500; }
+.rn-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rn-values input { width: 100%; min-width: 0; }
+.rn-summary { display: grid; gap: 6px; margin: 0; padding: 12px 14px; border-radius: 12px; background: #f2f9f8; border: 1px solid #cfe9e6; font-size: 14px; }
+.rn-summary div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.rn-summary dt { color: #4f6b71; }
+.rn-summary dd { margin: 0; font-weight: 700; color: #23434a; }
+.rn-summary .due { padding-top: 6px; border-top: 1px solid #cfe9e6; }
+.rn-summary .due dd { color: #0d4f57; font-size: 16px; }
+.rn-message { margin: 0; max-height: 220px; overflow: auto; padding: 9px 12px; border-radius: 8px; background: #d9fdd3; color: #111b21;
+  font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rn-signed { display: grid; gap: 6px; }
+.rn-signed small { color: #4f6b71; font-size: 13px; }
+.rn-fixed { display: grid; align-content: center; min-height: 42px; font-size: 14px; color: #23434a; }
+.rn-fixed small { font-weight: 500; color: #4f6b71; }

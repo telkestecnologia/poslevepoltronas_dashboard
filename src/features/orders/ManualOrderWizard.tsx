@@ -95,16 +95,20 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
   const [createdId] = useState(draft.createdId ?? '')
   const [order, setOrder] = useState<Order | null>(null)
   const [orderId, setOrderId] = useState(createdId)
+  // Rascunho de uma filial que esta pessoa não vê (outro acesso no mesmo navegador, ou o filtro de filial): a filial, a
+  // cidade e a poltrona não valem mais. Antes ficavam escondidas e a busca de poltronas dava "nenhuma livre".
+  const [foreignBranch] = useState(() => !!draft.branchId && !draft.createdId && !options.some(item => item.id === draft.branchId))
   const [step, setStep] = useState<Step>(() => {
     const saved = STEPS.findIndex(item => item.key === draft.step)
     if (saved < 0) return 'reason'
+    if (foreignBranch && saved > STEPS.findIndex(item => item.key === 'address')) return 'address'
     return saved >= SAVED_FROM && !draft.createdId ? 'values' : STEPS[saved].key
   })
   const [reason, setReason] = useState<ManualReason | ''>((draft.reason as ManualReason) ?? '')
   const [name, setName] = useState(draft.name ?? '')
   const [phone, setPhone] = useState(draft.phone ?? '')
-  const [branchId, setBranchId] = useState(draft.branchId || (options.length === 1 ? options[0].id : ''))
-  const [cityCode, setCityCode] = useState(draft.cityCode ?? '')
+  const [branchId, setBranchId] = useState((!foreignBranch && draft.branchId) || (options.length === 1 ? options[0].id : ''))
+  const [cityCode, setCityCode] = useState(foreignBranch ? '' : draft.cityCode ?? '')
   const [street, setStreet] = useState(draft.street ?? '')
   const [number, setNumber] = useState(draft.number ?? '')
   const [complement, setComplement] = useState(draft.complement ?? '')
@@ -116,7 +120,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
   const [deliveryTime, setDeliveryTime] = useState(draft.deliveryTime ?? '')
   const [pickupTime, setPickupTime] = useState(draft.pickupTime ?? '')
   const [chairs, setChairs] = useState<{ key: string; list: Chair[]; error?: string } | null>(null)
-  const [chairChoice, setChairChoice] = useState(draft.chairChoice ?? '')
+  const [chairChoice, setChairChoice] = useState(foreignBranch ? '' : draft.chairChoice ?? '')
   // Todas as poltronas ativas da filial e as locações de cada uma, para mostrar o período em que estão alugadas.
   const [branchChairs, setBranchChairs] = useState<{ branchId: string; chairs: Chair[]; periods: ChairPeriod[] } | null>(null)
   const [rental, setRental] = useState(draft.rental ?? '')
@@ -257,7 +261,9 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
             : customer.recipientPhone2 && (customer.recipientPhone2.length < 10) ? 'Confira o celular da outra pessoa que pode receber (com DDD).' : ''
       case 'period': return delivered === null ? 'Diga se a poltrona já foi entregue.'
         : !start || !end ? 'Informe o dia da entrega e o da retirada.' : end < start ? 'A retirada precisa ser depois da entrega.'
-          : !chairId ? 'Nenhuma poltrona livre nesse período. Mude as datas.' : ''
+          : !available ? 'Aguarde: procurando poltronas livres.'
+            : available.error ? `Não foi possível consultar as poltronas: ${available.error}`
+              : !chairId ? 'Nenhuma poltrona livre nesse período. Mude as datas.' : ''
       case 'values': return discountPct.trim() && !(percent > 0 && percent < 100) ? 'Confira o desconto: um número entre 0 e 100 (ex.: 5).'
         : discountCents > toCents(rental) ? 'O desconto passa do valor do aluguel.'
         : totalCents <= 0 ? 'Informe o valor do aluguel ou do frete.' : !paidState ? 'Diga se a cliente já pagou.'
@@ -471,7 +477,7 @@ export function ManualOrderWizard({ credentials, branches, onCreated }: {
             onChange={event => setChairChoice(event.target.value)}>
             {!chairKey && <option value="">Escolha a filial (etapa anterior) e as datas</option>}
             {chairKey && !available && <option value="">Procurando poltronas livres...</option>}
-            {available && available.list.length === 0 && <option value="">Nenhuma poltrona livre em todo o período</option>}
+            {available && available.list.length === 0 && <option value="">{available.error ? 'Não foi possível consultar as poltronas' : 'Nenhuma poltrona livre em todo o período'}</option>}
             {available && available.list.length > 0 && <optgroup label="Livres em todo o período">
               {available.list.map(item => {
                 const next = periodsOf(item.id)
