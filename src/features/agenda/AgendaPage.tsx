@@ -2,7 +2,7 @@ import { agendaTime } from '../../utils/time'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Building2, CalendarCheck, ChevronLeft, ChevronRight, MapPin, RefreshCw, Truck, Undo2, CalendarDays } from 'lucide-react'
 import { api, REAL_SOURCES, type Branch, type Courier, type Order, type OrderQuery, type OrderStatus } from '../../api'
-import { fetchAllOrders, isRealOrder, usePolling } from '../../data/orders'
+import { calendarDay, fetchAllOrders, isRealOrder, usePolling } from '../../data/orders'
 import { OrderFlags } from '../orders/OrderExtras'
 import { branchLabel, onlyOfficialBranches, chairName } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
@@ -15,8 +15,8 @@ import { AllBranchesOption } from '../../components/BranchScopePicker'
 
 type Kind = 'delivery' | 'pickup'
 type View = 'week' | 'month'
-/** date: dia em que o serviço aparece no calendário; planned: dia combinado (deliveryDate/start ou pickupDate/end). */
-type AgendaItem = { key: string; kind: Kind; date: string; planned: string; time: string | null; done: boolean; order: Order }
+/** date: dia combinado, o mesmo do calendário de barras; doneOn: dia em que a equipe registrou o serviço como feito. */
+type AgendaItem = { key: string; kind: Kind; date: string; doneOn: string | null; time: string | null; done: boolean; order: Order }
 type Props = { credentials: string; admin: boolean; onOpenOrder: (id: string) => void }
 
 const operationalStatuses = new Set<OrderStatus>([
@@ -37,16 +37,17 @@ function dayOfLast(order: Order, action: string) {
   return at ? new Date(at).toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' }) : null
 }
 
-/** Serviço concluído aparece no dia em que foi feito (antecipado ou atrasado); só muda o calendário, não o pedido. */
-function agendaItem(order: Order, kind: Kind): AgendaItem {
+/** O serviço aparece no dia combinado (remarcado, se mudou), igual ao calendário de barras; feito em outro dia, o cartão avisa. */
+function agendaItem(order: Order, kind: Kind, today: string): AgendaItem[] {
   const delivery = kind === 'delivery'
-  const planned = delivery ? order.deliveryDate ?? order.start : order.pickupDate ?? order.end
+  const date = calendarDay(order, kind, today)
+  if (!date) return []
   const done = delivery ? ['IN_USE', 'PICKUP_PENDING', 'COMPLETED'].includes(order.status) : order.status === 'COMPLETED'
   const doneOn = done ? dayOfLast(order, delivery ? 'STATUS_IN_USE' : 'STATUS_COMPLETED') : null
-  return {
-    key: `${order.id}:${kind}`, kind, date: doneOn ?? planned, planned,
+  return [{
+    key: `${order.id}:${kind}`, kind, date, doneOn,
     time: delivery ? order.deliveryTime : order.pickupTime, done, order,
-  }
+  }]
 }
 
 function dateFromIso(iso: string) {
@@ -166,8 +167,8 @@ export function AgendaPage({ credentials, admin, onOpenOrder }: Props) {
     .filter(order => (city === 'ALL' || order.municipalityCode === city)
       && (branch === 'ALL' || order.branchId === branch)
       && (courier === 'ALL' || (courier === 'UNASSIGNED' ? !order.courierId : order.courierId === courier)))
-    .flatMap((order): AgendaItem[] => [agendaItem(order, 'delivery'), agendaItem(order, 'pickup')]),
-  [realOrders, city, branch, courier])
+    .flatMap((order): AgendaItem[] => [...agendaItem(order, 'delivery', today), ...agendaItem(order, 'pickup', today)]),
+  [realOrders, city, branch, courier, today])
 
   const [year, month] = selectedDate.split('-').map(Number)
   const monthStart = new Date(Date.UTC(year, month - 1, 1))
@@ -346,8 +347,8 @@ export function AgendaPage({ credentials, admin, onOpenOrder }: Props) {
                 <a href={`tel:${brazilPhoneDigits(item.order.customerPhone)}`} onClick={event => event.stopPropagation()}>{displayPhone(item.order.customerPhone)}</a>
                 <span className="agenda-open">Abrir pedido <ArrowRight size={13} /></span>
               </div>
-              {item.date !== item.planned
-                ? <small className="agenda-stock-note">{item.date < item.planned ? 'Antecipada' : 'Feita depois'}: prevista para {shortFormatter.format(dateFromIso(item.planned))}</small>
+              {item.doneOn && item.doneOn !== item.date
+                ? <small className="agenda-stock-note">{item.doneOn < item.date ? 'Feita antes' : 'Feita depois'}: registrada em {shortFormatter.format(dateFromIso(item.doneOn))}</small>
                 : null}
               {(item.order.stockStart && item.order.stockStart !== item.order.start)
                 || (item.order.stockEnd && item.order.stockEnd !== item.order.end)
