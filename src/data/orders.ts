@@ -239,3 +239,14 @@ export const manualTagText = (reason: string | null | undefined) => reason === '
   ? 'Pedido de antes do sistema' : `Pedido manual${reason && reason in manualReasonLabels ? ` • ${manualReasonLabels[reason as keyof typeof manualReasonLabels]}` : ''}`
 
 export const paymentMethodLabels = { PIX: 'Pix', CARTAO: 'Cartão', DINHEIRO: 'Dinheiro' } as const
+
+/**
+ * Dia do serviço nos calendários (o de dias e o de barras), sempre o combinado: o remarcado tem prioridade; sem ele, o
+ * primeiro ou o último dia do aluguel. O dia em que a equipe registrou o serviço não muda o calendário.
+ * null: já devolvida antes do dia combinado, a retirada não aparece nos próximos dias.
+ */
+export function calendarDay(order: Order, kind: 'delivery' | 'pickup', today: string): string | null {
+  if (kind === 'delivery') return order.deliveryDate ?? order.start
+  const day = order.pickupDate ?? order.end
+  return order.status === 'COMPLETED' && day > today ? null : day
+}

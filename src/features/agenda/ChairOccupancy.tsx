@@ -2,7 +2,7 @@ import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Building2, ChevronLeft, ChevronRight, ClipboardPlus, X } from 'lucide-react'
 import { api, REAL_SOURCES, type Branch, type Chair, type ManualBlock, type Order, type OrderStatus } from '../../api'
-import { balanceCents, currency, fetchAllOrders, usePolling } from '../../data/orders'
+import { balanceCents, calendarDay, currency, fetchAllOrders, usePolling } from '../../data/orders'
 import { branchLabel, chairName, onlyOfficialBranches } from '../../utils/branches'
 import { getMessage } from '../../utils/errors'
 import './chair-occupancy.css'
@@ -253,9 +253,8 @@ export function ChairOccupancy({ credentials, branches, agendaBranchId, admin, t
     const shown = new Set(groups.flatMap(group => group.rows.map(row => row.chair.id)))
     return shownDays.map(day => current.orders.filter(order => shown.has(order.chairId) && order.status !== 'AWAITING_NEW_DATE')
       .flatMap(order => [
-        ...((order.deliveryDate ?? order.start) === day ? [{ kind: 'delivery' as const, order, time: order.deliveryTime }] : []),
-        // Já devolvida (concluída antes do dia marcado): a retirada não aparece mais nos próximos dias.
-        ...((order.pickupDate ?? order.end) === day && !(order.status === 'COMPLETED' && day > today)
+        ...(calendarDay(order, 'delivery', today) === day ? [{ kind: 'delivery' as const, order, time: order.deliveryTime }] : []),
+        ...(calendarDay(order, 'pickup', today) === day
           ? [{ kind: 'pickup' as const, order, time: order.pickupTime }] : []),
       ]).sort((a, b) => a.kind.localeCompare(b.kind) || (a.time ?? '99').localeCompare(b.time ?? '99')))
   }, [current, groups, shownDays, today])
