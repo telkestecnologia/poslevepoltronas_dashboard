@@ -8,6 +8,7 @@ import { downloadFinanceReport } from './financeReport'
 import { announceSaved } from '../../components/SavedToast'
 import { OutflowModal, categoryLabel } from './OutflowModal'
 import { AnticipationPanel } from './Anticipation'
+import { AsaasStatementPanel } from './AsaasStatement'
 import './financeReport.css'
 import { AllBranchesOption } from '../../components/BranchScopePicker'
 import { useBranchScope } from '../../utils/branchScope'
@@ -460,6 +461,11 @@ export function FinancePage({ credentials, onOpenCommitments }: { credentials: s
               onClick={() => setCurrentPage(value => value + 1)}>Próxima</button></div>
         </div>}
       </section>
+
+      {/* No fim da página: o extrato carrega do Asaas depois e não empurra o que está acima. */}
+      <AsaasStatementPanel credentials={credentials} branchId={branchId}
+        branches={onlyOfficialBranches(branches, branch => branch.name).map(branch => ({ id: branch.id, label: branchLabel(branch.name) }))}
+        onBranchChange={changeBranch} />
     </div>}
     {outflowOpen && <OutflowModal credentials={credentials} branches={onlyOfficialBranches(branches, branch => branch.name)}
       defaultBranchId={branchId} onClose={() => setOutflowOpen(false)} onSaved={() => setReloadKey(key => key + 1)} />}

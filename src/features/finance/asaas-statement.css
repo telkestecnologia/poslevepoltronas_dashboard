@@ -1,0 +1,36 @@
+/* Extrato do Asaas no Financeiro: resumo em três cartões e a lista de lançamentos, o mais recente primeiro. */
+.asaas-statement { padding: 23px 25px; min-width: 0; display: grid; gap: 14px; }
+.asaas-statement .finance-panel-heading { align-items: center; }
+.asaas-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.asaas-summary strong.finance-positive { color: #288b72; }
+.asaas-summary strong.finance-negative { color: #c47a5e; }
+.asaas-statement-tools { margin: 0; }
+.asaas-entries { list-style: none; margin: 0; padding: 0; display: grid; }
+.asaas-entries li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 11px 0; border-top: 1px solid var(--line); }
+.asaas-entries li:first-child { border-top: 0; }
+.asaas-entry-text { display: grid; gap: 3px; min-width: 0; }
+.asaas-entry-text strong { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asaas-entry-text small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asaas-entry-text .ant-inline-link { justify-self: start; font-size: 12px; text-align: left; }
+.asaas-entry-date { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.asaas-entry-values { display: grid; gap: 2px; justify-items: end; }
+.asaas-entry-values b { white-space: nowrap; }
+.asaas-entry-values b.finance-positive { color: #288b72; }
+.asaas-entry-values b.finance-negative { color: #c47a5e; }
+.asaas-entry-values small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .asaas-summary { grid-template-columns: 1fr; }
+  .asaas-entries li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .asaas-entry-date { grid-column: 2; grid-row: 2; }
+  .asaas-entry-values { grid-row: 1 / span 2; grid-column: 3; }
+}
+
+@media (max-width: 720px) { .asaas-statement { padding: 19px 16px; } }
+
+/* Carregando: ocupa o espaço de uma página de lançamentos, para o painel não encolher e crescer de novo. */
+.asaas-loading { display: grid; place-items: center; min-height: 420px; color: var(--muted); font-size: 13px;
+  border: 1px dashed var(--line); border-radius: 13px; }
+.asaas-body { display: grid; gap: 14px; transition: opacity 0.15s; }
+.asaas-body.is-refreshing { opacity: 0.55; pointer-events: none; }
